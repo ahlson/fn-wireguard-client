@@ -126,7 +126,7 @@ func (a *API) route(w http.ResponseWriter, r *http.Request, path, uid string) {
 func (a *API) handleSystem(w http.ResponseWriter, r *http.Request) {
 	token := a.ensureCSRF(w, r)
 	writeJSON(w, http.StatusOK, map[string]any{
-		"appname":         "fn-wireguard-client",
+		"appname":         "com.ahlson.wireguard.client",
 		"version":         a.version,
 		"platform":        "x86_64",
 		"interface":       "wg-fn",

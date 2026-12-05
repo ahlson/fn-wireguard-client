@@ -5,7 +5,7 @@
 1. 确认应用在应用中心显示为“运行中”；`cmd/main status` 应返回 0。
 2. 查看 `${TRIM_PKGVAR}/info.log`，确认是否出现“网关 Socket 未能在 20 秒内就绪”。
 3. 确认 `${TRIM_APPDEST}/app.sock` 存在，且 `app/ui/config` 中的 `gatewayPrefix` 与 `gatewaySocket` 未改动。
-4. 通过 NAS 域名加 `/app/fn-wireguard-client` 访问，不要直接用独立端口访问。
+4. 通过 NAS 域名加 `/app/com-ahlson-wireguard-client` 访问，不要直接用独立端口访问。
 
 ## 提示“缺少网关用户身份”
 
