@@ -6,3 +6,6 @@ frontend/tsconfig.tsbuildinfo
 tools/
 dist/helper.test
 dist/peertest
+helper/peertest/
+.workbuddy/
+.DS_Store
