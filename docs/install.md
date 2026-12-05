@@ -7,7 +7,7 @@
 
 ## 安装步骤
 
-1. 下载 `fn-wireguard-client-x86_64.fpk`。
+1. 下载 `com.ahlson.wireguard.client.fpk`。
 2. 在 fnOS 应用中心选择"手动安装"，上传该 FPK。
    - 如果系统提示应用未签名，属正常现象，选择继续安装即可。
 3. 安装完成后，在应用中心打开 WireGuard客户端。

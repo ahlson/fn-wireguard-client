@@ -11,10 +11,10 @@ import type {
 
 let csrfToken = '';
 
-// 统一网关下页面地址为 /app/fn-wireguard-client（无尾斜杠），
+// 统一网关下页面地址为 /app/com.ahlson.wireguard.client（无尾斜杠），
 // 相对路径 api/v1/... 会被解析成 /app/api/v1/... 导致 404。
 // 所有请求使用与 gatewayPrefix 一致的绝对路径前缀。
-const API_BASE = '/app/fn-wireguard-client/api/v1/';
+const API_BASE = '/app/com.ahlson.wireguard.client/api/v1/';
 
 async function parse<T>(response: Response): Promise<T> {
   const text = await response.text();

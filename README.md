@@ -19,7 +19,7 @@
 
 ## 安装
 
-1. 从社区发布页下载 `fn-wireguard-client-x86_64.fpk`。
+1. 从社区发布页下载 `com.ahlson.wireguard.client.fpk`。
 2. 在飞牛 fnOS 的应用中心选择"手动安装"，上传该 FPK。
 3. 安装完成后打开应用，导入你的 WireGuard 配置即可使用。
 
@@ -67,8 +67,8 @@ bash build.sh
 
 产物：
 
-- `dist/fn-wireguard-client-x86_64.fpk`
-- `dist/fn-wireguard-client-x86_64.fpk.sha256`
+- `dist/com.ahlson.wireguard.client.fpk`
+- `dist/com.ahlson.wireguard.client.fpk.sha256`
 
 运行测试：
 

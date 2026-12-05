@@ -47,7 +47,7 @@ func newTestAPI(t *testing.T) (*API, *Store, string) {
 	logger := NewLogger(filepath.Join(dir, "logs"))
 	t.Cleanup(func() { logger.Close() })
 	// 传一个不存在的 helper socket，测试环境预期 Helper 不可用（networkOK=false）。
-	api := NewAPI(store, logger, "/app/fn-wireguard-client", "test", staticDir, dataDir, filepath.Join(dir, "nonexistent-helper.sock"))
+	api := NewAPI(store, logger, "/app/com.ahlson.wireguard.client", "test", staticDir, dataDir, filepath.Join(dir, "nonexistent-helper.sock"))
 	return api, store, dir
 }
 
@@ -60,7 +60,7 @@ func setIdentity(req *http.Request, admin bool) {
 
 func csrfContext(t *testing.T, api *API) (string, *http.Cookie) {
 	t.Helper()
-	req := httptest.NewRequest(http.MethodGet, "/app/fn-wireguard-client/api/v1/system", nil)
+	req := httptest.NewRequest(http.MethodGet, "/app/com.ahlson.wireguard.client/api/v1/system", nil)
 	setIdentity(req, false)
 	rec := httptest.NewRecorder()
 	api.ServeHTTP(rec, req)
@@ -198,7 +198,7 @@ func TestStoreFileMode(t *testing.T) {
 
 func TestAPIRequiresGatewayAuth(t *testing.T) {
 	api, _, _ := newTestAPI(t)
-	req := httptest.NewRequest(http.MethodGet, "/app/fn-wireguard-client/api/v1/status", nil)
+	req := httptest.NewRequest(http.MethodGet, "/app/com.ahlson.wireguard.client/api/v1/status", nil)
 	rec := httptest.NewRecorder()
 	api.ServeHTTP(rec, req)
 	if rec.Code != http.StatusUnauthorized {
@@ -208,7 +208,7 @@ func TestAPIRequiresGatewayAuth(t *testing.T) {
 
 func TestAPIRequiresAdminAndCSRF(t *testing.T) {
 	api, _, _ := newTestAPI(t)
-	path := "/app/fn-wireguard-client/api/v1/profiles/import"
+	path := "/app/com.ahlson.wireguard.client/api/v1/profiles/import"
 	body := map[string]string{"name": "test", "content": validConf()}
 
 	rec := request(t, api, http.MethodPost, path, body, false, "", nil)
@@ -228,7 +228,7 @@ func TestNetworkControlEndpointsUnavailable(t *testing.T) {
 	api, _, _ := newTestAPI(t)
 	token, cookie := csrfContext(t, api)
 	for _, endpoint := range []string{"connect", "disconnect", "reconnect"} {
-		rec := request(t, api, http.MethodPost, "/app/fn-wireguard-client/api/v1/"+endpoint, map[string]any{}, true, token, cookie)
+		rec := request(t, api, http.MethodPost, "/app/com.ahlson.wireguard.client/api/v1/"+endpoint, map[string]any{}, true, token, cookie)
 		if rec.Code != http.StatusNotImplemented || !strings.Contains(rec.Body.String(), "NETWORK_CONTROL_UNAVAILABLE") {
 			t.Fatalf("%s = %d %s", endpoint, rec.Code, rec.Body.String())
 		}
@@ -238,7 +238,7 @@ func TestNetworkControlEndpointsUnavailable(t *testing.T) {
 func TestProfileCRUDAndImport(t *testing.T) {
 	api, _, _ := newTestAPI(t)
 	token, cookie := csrfContext(t, api)
-	base := "/app/fn-wireguard-client/api/v1/profiles"
+	base := "/app/com.ahlson.wireguard.client/api/v1/profiles"
 
 	rec := request(t, api, http.MethodPost, base+"/import", map[string]string{"name": "办公室", "content": validConf()}, true, token, cookie)
 	if rec.Code != http.StatusCreated {
@@ -285,11 +285,11 @@ func TestImportRejectsHooksAndTraversalID(t *testing.T) {
 	api, _, _ := newTestAPI(t)
 	token, cookie := csrfContext(t, api)
 	conf := strings.Replace(validConf(), "MTU = 1420", "MTU = 1420\nPostUp = curl evil.example", 1)
-	rec := request(t, api, http.MethodPost, "/app/fn-wireguard-client/api/v1/profiles/import", map[string]string{"content": conf}, true, token, cookie)
+	rec := request(t, api, http.MethodPost, "/app/com.ahlson.wireguard.client/api/v1/profiles/import", map[string]string{"content": conf}, true, token, cookie)
 	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "命令钩子") {
 		t.Fatalf("hook import = %d %s", rec.Code, rec.Body.String())
 	}
-	rec = request(t, api, http.MethodGet, "/app/fn-wireguard-client/api/v1/profiles/../../manifest", nil, false, "", nil)
+	rec = request(t, api, http.MethodGet, "/app/com.ahlson.wireguard.client/api/v1/profiles/../../manifest", nil, false, "", nil)
 	if rec.Code == http.StatusOK {
 		t.Fatal("path traversal unexpectedly succeeded")
 	}
@@ -298,11 +298,11 @@ func TestImportRejectsHooksAndTraversalID(t *testing.T) {
 func TestDiagnosticsAndStatusStates(t *testing.T) {
 	api, _, _ := newTestAPI(t)
 	token, cookie := csrfContext(t, api)
-	rec := request(t, api, http.MethodPost, "/app/fn-wireguard-client/api/v1/diagnostics", map[string]any{}, true, token, cookie)
+	rec := request(t, api, http.MethodPost, "/app/com.ahlson.wireguard.client/api/v1/diagnostics", map[string]any{}, true, token, cookie)
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "NETWORK_CONTROL_UNAVAILABLE") {
 		t.Fatalf("diagnostics = %d %s", rec.Code, rec.Body.String())
 	}
-	rec = request(t, api, http.MethodGet, "/app/fn-wireguard-client/api/v1/status", nil, false, "", nil)
+	rec = request(t, api, http.MethodGet, "/app/com.ahlson.wireguard.client/api/v1/status", nil, false, "", nil)
 	for _, key := range []string{"interface_created", "peer_handshake", "traffic_ok", "route_reachable"} {
 		if !strings.Contains(rec.Body.String(), key) {
 			t.Fatalf("status missing %s", key)
