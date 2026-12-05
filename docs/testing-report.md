@@ -57,7 +57,25 @@
 - 修复：`cmd/install_init` 恢复为无副作用的 `exit 0`；数据目录初始化移到 `cmd/install_callback`（安装文件之后，`TRIM_PKGVAR` 已就绪），并对 mkdir/chmod 使用 `|| true` 容错，目录创建失败不阻断安装。
 - 复验：重新执行 `bash build.sh` 全链路通过；从 FPK 中解出 `cmd/install_init` 与 `cmd/install_callback` 确认已为修复版。**尚需用户在该测试机重新上传安装以确认弹窗消失。**
 
-### 3.2 未执行的真机验证
+### 3.2 打开后黑屏与修复（2026-12-05）
+
+- 现象：安装成功后，从 fnOS 桌面打开应用，标题栏出现但内容区全黑。
+- 诊断：后端进程、Unix Socket、静态资源、带网关 Header 的 API 均正常（直接 curl Socket 全部 200/正确 JSON）。但 `logs/app.log` 没有任何来自真实窗口的 API 请求记录。查看 nginx `access.log` 找到铁证：
+  - `GET /app/fn-wireguard-client` → 200（HTML 正常返回）
+  - `GET /app/assets/index-*.js` → **404**
+  - `GET /app/assets/index-*.css` → **404**
+- 根因：`vite.config.ts` 使用 `base: './'`，产物 HTML 里是 `./assets/...` 相对路径。统一网关下 iframe 地址为 `/app/fn-wireguard-client`（无尾斜杠），浏览器把 `./assets/...` 解析为 `/app/assets/...`，JS/CSS 全部 404，React 无法挂载，表现为黑屏。`api.ts` 里的 `fetch('api/v1/...')` 同样会被解析成 `/app/api/v1/...`。
+- 修复：
+  - `vite.config.ts`：`base` 改为 `/app/fn-wireguard-client/`（与 gatewayPrefix 一致），产物改用绝对路径。
+  - `src/api.ts`：新增 `API_BASE = '/app/fn-wireguard-client/api/v1/'`，`get`/`mutate` 全部改用该绝对前缀。
+- 复验：重新 `bash build.sh` 全链路通过；新 HTML 引用 `/app/fn-wireguard-client/assets/index-DMBRICqK.js`；通过 Socket 验证该绝对路径 JS=200、CSS=200，旧 404 路径不再被引用。新前端产物已部署到测试机 `ui/` 目录用于即时验证。
+- 待用户刷新浏览器（建议强制刷新清缓存）确认界面正常显示。
+
+### 3.3 网关鉴权 Header 真机确认
+
+- 直接 curl Socket 不带 Header → `401 UNAUTHENTICATED`；带 `X-Trim-Userid`/`X-Trim-IsAdmin` → `/status`、`/system` 返回正确 JSON，CSRF Token 正常下发。证明网关鉴权模型在真机上按预期工作。
+
+### 3.4 未执行的真机验证
 
 以下项目**仍没有在真实 fnOS 设备上验证**，因此本文不声称 FPK 已可用：
 

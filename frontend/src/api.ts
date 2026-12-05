@@ -11,6 +11,11 @@ import type {
 
 let csrfToken = '';
 
+// 统一网关下页面地址为 /app/fn-wireguard-client（无尾斜杠），
+// 相对路径 api/v1/... 会被解析成 /app/api/v1/... 导致 404。
+// 所有请求使用与 gatewayPrefix 一致的绝对路径前缀。
+const API_BASE = '/app/fn-wireguard-client/api/v1/';
+
 async function parse<T>(response: Response): Promise<T> {
   const text = await response.text();
   let data: any = {};
@@ -26,7 +31,7 @@ async function parse<T>(response: Response): Promise<T> {
 }
 
 async function get<T>(path: string): Promise<T> {
-  const response = await fetch(`api/v1/${path}`, {
+  const response = await fetch(`${API_BASE}${path}`, {
     method: 'GET',
     credentials: 'same-origin',
     headers: { Accept: 'application/json' },
@@ -35,7 +40,7 @@ async function get<T>(path: string): Promise<T> {
 }
 
 async function mutate<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const response = await fetch(`api/v1/${path}`, {
+  const response = await fetch(`${API_BASE}${path}`, {
     method,
     credentials: 'same-origin',
     headers: {
