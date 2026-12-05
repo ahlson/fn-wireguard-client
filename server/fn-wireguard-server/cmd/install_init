@@ -1,3 +1,0 @@
-#!/bin/bash
-### 安装前阶段：TRIM_PKGVAR 尚未创建，不做任何 mkdir。
-exit 0

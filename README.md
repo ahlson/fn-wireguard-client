@@ -4,7 +4,7 @@
 
 **开源地址**：https://github.com/ahlson/fn-wireguard-client · 欢迎 Issue 反馈与 Star 支持。
 
-> 需要一台已开启 WireGuard 的服务端并拿到标准 `.conf` 配置才能连接；本应用本身不提供服务端。
+> 需要一台已开启 WireGuard 的服务端并拿到标准 `.conf` 配置才能连接；本应用本身不提供服务端，推荐使用 [wg-easy](https://github.com/wg-easy/wg-easy) 等现成方案快速搭建。
 
 ## 主要功能
 

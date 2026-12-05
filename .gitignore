@@ -9,13 +9,3 @@ dist/peertest
 helper/peertest/
 .workbuddy/
 .DS_Store
-# 服务端
-server/frontend/node_modules/
-server/frontend/dist/
-server/frontend/tsconfig.tsbuildinfo
-server/dist/*.fpk
-server/helper.test
-server/genkey-bin
-server/wgcli-bin
-server/*_test.py
-server/*_e2e.py
