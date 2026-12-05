@@ -16,6 +16,7 @@ export default function Routes(_props: PageProps) {
       <div className="notice">分流模式：连接时仅为配置中 AllowedIPs 指定的网段建立路由，断开时自动清理；不改动系统默认网关。</div>
       <div className="card">
         <h2>网络路由</h2>
+        <div className="table-scroll">
         <table>
           <thead><tr><th>网段</th><th>来源 Peer</th><th>模式</th><th>是否已应用</th></tr></thead>
           <tbody>
@@ -30,6 +31,7 @@ export default function Routes(_props: PageProps) {
             {items.length === 0 && <tr><td colSpan={4} className="muted">暂无路由，请先导入配置。</td></tr>}
           </tbody>
         </table>
+        </div>
         {reason && <p className="card-note">{reason}</p>}
       </div>
     </>

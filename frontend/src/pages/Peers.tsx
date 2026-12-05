@@ -19,6 +19,7 @@ export default function Peers(_props: PageProps) {
       {error && <p className="error">{error}</p>}
       <div className="card">
         <h2>Peer 管理</h2>
+        <div className="table-scroll">
         <table>
           <thead>
             <tr><th>#</th><th>公钥指纹</th><th>Endpoint</th><th>AllowedIPs</th><th>Keepalive</th><th>最新握手</th><th>接收</th><th>发送</th></tr>
@@ -39,6 +40,7 @@ export default function Peers(_props: PageProps) {
             {items.length === 0 && <tr><td colSpan={8} className="muted">暂无 Peer，请先在配置管理中导入配置。</td></tr>}
           </tbody>
         </table>
+        </div>
       </div>
     </>
   );

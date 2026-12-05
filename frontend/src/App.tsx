@@ -54,7 +54,6 @@ export default function App() {
     <div className="app">
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-mark">WG</div>
           <div>
             <div className="brand-name">WireGuard客户端</div>
             <div className="brand-sub">安全上网控制面板</div>

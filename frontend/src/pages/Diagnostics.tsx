@@ -24,6 +24,7 @@ export default function Diagnostics(_props: PageProps) {
         <div className="spacer" />
         {!items && <p className="muted">点击“重新检测”开始环境诊断。</p>}
         {items && (
+          <div className="table-scroll">
           <table>
             <thead><tr><th>检查项</th><th>状态</th><th>说明</th></tr></thead>
             <tbody>
@@ -36,6 +37,7 @@ export default function Diagnostics(_props: PageProps) {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </div>
     </>
