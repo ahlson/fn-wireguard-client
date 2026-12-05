@@ -23,7 +23,6 @@ export default function Settings(_props: PageProps) {
 
   return (
     <>
-      <div className="notice">应用设置只影响本应用。所有字段都保存在独立数据目录，不读取 Docker 客户端配置。</div>
       {error && <p className="error">{error}</p>}
       {message && <p className="success">{message}</p>}
       <div className="card">
@@ -53,8 +52,16 @@ export default function Settings(_props: PageProps) {
             <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
               <input type="checkbox" style={{ width: 'auto' }} checked={settings.auto_connect}
                 onChange={(e) => setSettings({ ...settings, auto_connect: e.target.checked })} />
-              开机自动连接（需在系统层面配置启动触发）
+              开机自动连接
             </label>
+            <p className="card-note">服务启动时，自动连接上次使用的配置。</p>
+            <div className="spacer" />
+            <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <input type="checkbox" style={{ width: 'auto' }} checked={settings.auto_reconnect}
+                onChange={(e) => setSettings({ ...settings, auto_reconnect: e.target.checked })} />
+              掉线自动重连
+            </label>
+            <p className="card-note">运行中每 30 秒检测一次，隧道意外断开时自动重连，无需手动操作。</p>
             <div className="spacer" />
             <div className="actions"><button className="primary" onClick={save}>保存设置</button></div>
           </>

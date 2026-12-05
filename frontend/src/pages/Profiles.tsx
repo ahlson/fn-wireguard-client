@@ -33,7 +33,7 @@ export default function Profiles(_props: PageProps) {
       .then(() => {
         setName('');
         setContent('');
-        setMessage('配置已导入并加密权限保存（0600），私钥不会回显。');
+        setMessage('配置已导入并安全保存，私钥不会显示。');
         load();
       })
       .catch((err: Error) => setError(err.message));
@@ -58,7 +58,7 @@ export default function Profiles(_props: PageProps) {
   const setActive = (id: string) => {
     if (!settings) return;
     api.saveSettings({ ...settings, active_profile_id: id })
-      .then(() => { setMessage('已设为当前配置（不会自动连接）。'); load(); })
+      .then(() => { setMessage('已设为当前配置。'); load(); })
       .catch((err: Error) => setError(err.message));
   };
 
@@ -69,7 +69,7 @@ export default function Profiles(_props: PageProps) {
 
       <div className="section card">
         <h2>导入 WireGuard 配置</h2>
-        <p className="muted">支持标准 wg-quick .conf 文本。PreUp / PostUp / PreDown / PostDown 命令钩子会被直接拒绝，且不会交给 Shell 执行。</p>
+        <p className="muted">粘贴标准 WireGuard .conf 配置即可导入。私钥仅保存在本应用内，不会显示在页面上；出于安全考虑，配置中的命令钩子不会被导入。</p>
         <div className="row">
           <div className="field"><label>配置名称</label><input value={name} onChange={(e) => setName(e.target.value)} placeholder="例如：办公室 VPN" /></div>
         </div>

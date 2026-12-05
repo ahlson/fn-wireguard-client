@@ -78,6 +78,7 @@ export interface ProfileView {
 
 export interface SettingsView {
   auto_connect: boolean;
+  auto_reconnect: boolean;
   route_mode: string;
   active_profile_id: string;
   log_level: string;

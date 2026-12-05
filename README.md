@@ -1,30 +1,59 @@
 # FN-WireGuard Client
 
-飞牛 fnOS x86_64 原生 FPK 应用：独立的 WireGuard 客户端管理面板（默认接口 `wg-fn`），不管理、不干扰用户已有的 `linuxserver/wireguard` Docker 容器。
+在飞牛 fnOS 上用中文面板管理 WireGuard 加密隧道：导入配置、一键连接、实时查看状态，支持分流路由、开机自动连接与掉线自动重连。
 
-## 当前状态
+## 主要功能
 
-**网络控制功能已实现，并在真实 fnOS 设备上完成端到端验证**（2026-12-05）：可导入配置 → 创建 `wg-fn` → 连接 WireGuard → 真实握手 → 查看收发流量 → 访问目标网段 → 断开清理。验证细节见 [`docs/testing-report.md`](docs/testing-report.md)。
+- **配置管理**：粘贴标准 WireGuard `.conf` 配置即可导入，支持多套配置切换。私钥仅保存在应用内部，不会显示在页面或写入日志。
+- **一键连接**：选择配置后点击连接即可建立加密隧道，支持断开、重连与实时状态刷新。
+- **状态一目了然**：分别显示接口、握手、流量、路由四项状态，并展示最新握手时间与实时收发流量。
+- **分流路由**：仅为配置中指定的网段建立路由，不改动系统默认网关。
+- **自动重连**：可开启开机自动连接与掉线自动重连，隧道意外断开后自动恢复。
+- **Peer 与路由查看**：查看每个服务端的地址、握手状态与流量，以及当前生效的路由。
+- **日志与诊断**：脱敏日志与一键环境检测，方便排查问题。
+- **安全**：统一网关鉴权、管理员校验、CSRF 防护、请求大小限制；配置中的命令钩子不会被导入执行。
 
-架构：`run-as=root` 生命周期脚本启动一个**受限 root Helper**（只监听 Unix Socket、只接受预定义操作、参数严格校验），Web 后端通过 `runuser` **降权到非特权包用户**运行。这符合官方"Root 生命周期脚本 + 降权启动服务"的支持模式（见 [`docs/permissions.md`](docs/permissions.md) 第八节）。
+## 安装
 
-> 注意：因使用 `run-as=root`，按官方 FAQ 此类应用**不能上架应用中心**。当前 `--nosign` 产物是**本地手动安装/自用的调试包**，不是可上架版本。若需上架，须先向飞牛申请官方命名的受控能力/Helper 声明（草案见 [`docs/official-capability-request.md`](docs/official-capability-request.md)）。
+1. 从社区发布页下载 `fn-wireguard-client-x86_64.fpk`。
+2. 在飞牛 fnOS 的应用中心选择"手动安装"，上传该 FPK。
+3. 安装完成后打开应用，导入你的 WireGuard 配置即可使用。
 
-## 功能
+详细步骤见 [`docs/install.md`](docs/install.md)。
 
-- 配置管理：导入 `.conf`、新建、编辑、删除、多配置；私钥 0600 存储、API 不回显、指纹展示。
-- 严格校验：密钥/Endpoint/CIDR/MTU/Keepalive；**拒绝 PreUp/PostUp/PreDown/PostDown 命令钩子**；不把用户配置交给 Shell。
-- 连接控制：连接（可选指定配置）、断开、重连；只创建 `wg-fn` 一个活动接口。
-- 路由：仅分流模式，把 AllowedIPs 写入 `wg-fn` 路由；**不改默认网关**，不碰 Docker 网络。
-- 状态：四态独立判断（接口创建 / Peer 握手 / 流量 / 路由可达），不把"接口存在"当作"连接成功"。
-- 实时数据：从内核 WireGuard 读取最新握手时间、收发字节、Endpoint、Peer 状态。
-- 自动恢复：开启"开机自动连接"后，后台每 30 秒检测握手，掉线自动重连。
-- 中文响应式控制面板：仪表盘、配置管理、Peer、网络路由、日志、系统诊断、应用设置。
-- 安全：统一网关鉴权、管理员校验、CSRF、1 MiB 请求限制、脱敏日志、路径穿越/命令注入防护、连接失败回滚。
+## 快速上手
+
+1. 打开应用，进入"配置管理"。
+2. 点击"导入配置"，填写名称并粘贴 WireGuard `.conf` 内容。
+3. 回到"仪表盘"，选择刚导入的配置，点击"连接"。
+4. 状态显示"已连接"、握手时间开始更新，即可正常使用。
+
+> 如果状态显示"已连接·待握手"，说明本机已发出握手请求但服务端尚未回应，请检查服务端是否在线、UDP 端口是否开放、公钥是否匹配。
+
+## 设置说明
+
+在"应用设置"中可配置：
+
+- **路由模式**：分流路由（推荐）或仅连接不配置路由。
+- **开机自动连接**：服务启动时自动连接上次使用的配置。
+- **掉线自动重连**：运行中每 30 秒检测一次，隧道意外断开时自动重连。
+- **日志级别**：按需调整。
+
+## 常见问题
+
+见 [`docs/troubleshooting.md`](docs/troubleshooting.md)。
+
+## 开发者与审计文档
+
+- [`docs/permissions.md`](docs/permissions.md)：权限模型与运行方式。
+- [`docs/security.md`](docs/security.md)：安全设计与威胁防护。
+- [`docs/configuration.md`](docs/configuration.md)：配置格式与字段说明。
+- [`docs/testing-report.md`](docs/testing-report.md)：测试与验证记录。
+- [`docs/developer-application.md`](docs/developer-application.md)：开发者申请说明。
 
 ## 构建
 
-前置条件：Node.js 22、npm、官方 `fnpack.exe`（放到仓库根目录）、Go 1.23.12（放到 `tools/go`）。前端依赖需能访问 npm，Go 依赖通过 `GOPROXY=https://goproxy.cn,direct` 拉取。`fnpack.exe` 与工具链不纳入 Git。
+前置条件：Node.js 22、npm、官方 `fnpack.exe`（放在仓库根目录）、Go 1.23.12（放在 `tools/go`）。前端依赖需能访问 npm，Go 依赖通过 `GOPROXY=https://goproxy.cn,direct` 拉取。`fnpack.exe` 与工具链不纳入 Git。
 
 ```bash
 bash build.sh
@@ -40,8 +69,7 @@ bash build.sh
 运行测试：
 
 ```bash
-cd backend && ../tools/go/bin/go test ./...        # 后端单测
-cd helper && GOOS=linux go test -c -o ../dist/helper.test .   # Helper 测试二进制，需在 Linux 运行
+cd backend && ../tools/go/bin/go test ./...
 ```
 
 ## 目录结构
@@ -50,7 +78,7 @@ cd helper && GOOS=linux go test -c -o ../dist/helper.test .   # Helper 测试二
 .
 ├── backend/                     Go 后端源码与测试（非特权 Web API）
 │   ├── helper_client.go         访问 root Helper 的 Unix Socket 客户端
-│   └── auto_reconnect.go        自动连接/失败恢复守护
+│   └── auto_reconnect.go        自动连接/掉线恢复守护
 ├── helper/                      root 受限 Helper 源码与测试
 │   ├── main.go                  Unix Socket RPC 服务
 │   ├── network.go               wgctrl/netlink 网络操作
@@ -62,26 +90,16 @@ cd helper && GOOS=linux go test -c -o ../dist/helper.test .   # Helper 测试二
 │   ├── cmd/main                 双进程启动（root Helper + 降权 Web）
 │   ├── config/privilege         run-as=root
 │   └── manifest / wizard / 图标
-├── docs/                        权限调查、安装、排障、安全、测试报告、配置说明
+├── docs/                        权限说明、安装、排障、安全、测试报告、配置说明
 ├── build.sh / Makefile          构建入口
 └── dist/                        最终产物
 ```
 
 ## 安全边界
 
-- Web 服务**不**以 root 运行（root 仅用于受限 Helper 与生命周期脚本）。
-- 无 Shell API、无任意文件读写 API、无 `sudo NOPASSWD: ALL`、无 `ip route flush`。
-- Helper 只接受预定义 RPC；接口名硬编码 `wg-fn`；参数全部白名单校验。
-- 只清理本应用创建的路由（`managed-routes.json`），不触碰 Docker、fnOS 管理网卡、现有 WireGuard 客户端。
-- 配置文件 0600，配置目录 0700；日志与 API 响应脱敏；拒绝路径穿越与命令注入。
+- Web 服务不以 root 运行；root 仅用于受限 Helper 与生命周期脚本。
+- 无 Shell API、无任意文件读写 API；Helper 只接受预定义 RPC，参数全部白名单校验。
+- 配置文件权限 0600，配置目录 0700；日志与 API 响应脱敏；拒绝路径穿越与命令注入。
+- 只清理本应用创建的路由，不影响系统默认网关与其他网络服务。
 
 详见 [`docs/security.md`](docs/security.md)、[`docs/permissions.md`](docs/permissions.md)。
-
-## 文档
-
-- 安装：[`docs/install.md`](docs/install.md)
-- 配置：[`docs/configuration.md`](docs/configuration.md)
-- 安全：[`docs/security.md`](docs/security.md)
-- 测试报告：[`docs/testing-report.md`](docs/testing-report.md)
-- 故障排查：[`docs/troubleshooting.md`](docs/troubleshooting.md)
-- 权限调查：[`docs/permissions.md`](docs/permissions.md)

@@ -1,7 +1,7 @@
 appname               = fn-wireguard-client
 version               = 0.1.0
 display_name          = FN-WireGuard Client
-desc                  = 独立 WireGuard 客户端控制面板。以受限 root Helper 管理独立 wg-fn 接口，不干扰现有 Docker 客户端。
+desc                  = 在飞牛 NAS 上运行 WireGuard 客户端，通过中文面板导入配置、一键连接加密隧道，实时查看握手与流量。支持分流路由、开机自动连接与掉线自动重连。
 platform              = x86
 source                = thirdparty
 maintainer            = FN-WireGuard Contributors

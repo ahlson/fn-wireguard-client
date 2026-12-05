@@ -76,8 +76,8 @@ export default function Dashboard({ system }: PageProps) {
         <>
           <div className="notice">
             {connected
-              ? `隧道已连接：独立接口 ${status.interface}，分流模式，仅管理本应用创建的路由，不影响现有 Docker 客户端。`
-              : '选择配置后点击"连接"，将在宿主机创建独立接口 wg-fn 并应用分流路由。'}
+              ? `隧道已连接：使用独立接口 ${status.interface}，分流模式，仅转发配置中指定的网段。`
+              : '选择配置后点击"连接"，即可建立加密隧道并应用分流路由。'}
           </div>
 
           <div className="section grid cols-4">
@@ -86,12 +86,12 @@ export default function Dashboard({ system }: PageProps) {
               <div className="card-value" style={{ color: connected ? 'var(--ok)' : 'var(--warn)' }}>
                 {connected ? (status.states.peer_handshake.ok ? '已连接' : '已连接·待握手') : '未连接'}
               </div>
-              <div className="card-note">接口 + 握手独立判断</div>
+              <div className="card-note">等待服务端确认即显示"已连接"</div>
             </div>
             <div className="card">
               <div className="card-title">接口名称</div>
               <div className="card-value mono">{status.interface}</div>
-              <div className="card-note">独立命名，不接管其他客户端</div>
+              <div className="card-note">专用虚拟网卡</div>
             </div>
             <div className="card">
               <div className="card-title">VPN 地址</div>
@@ -156,7 +156,7 @@ export default function Dashboard({ system }: PageProps) {
               <button disabled={busy} onClick={() => act('reconnect')}>重连</button>
               <button onClick={load}>刷新状态</button>
             </div>
-            <p className="card-note">网关前缀：{system.gateway_prefix} · 服务版本：{system.version} · 内核模块：{runtime?.kernel_module ? '已加载' : '未知'}</p>
+            <p className="card-note">服务版本 {system.version} · WireGuard 内核模块 {runtime?.kernel_module ? '就绪' : '未就绪'}</p>
           </div>
         </>
       )}

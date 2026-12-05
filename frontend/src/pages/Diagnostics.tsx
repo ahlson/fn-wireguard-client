@@ -14,7 +14,7 @@ export default function Diagnostics(_props: PageProps) {
 
   return (
     <>
-      <div className="notice">诊断只读取系统信息，不执行命令、不修改网络、不创建接口。</div>
+      <div className="notice">一键检查运行环境，帮你确认网络连接是否正常。</div>
       {error && <p className="error">{error}</p>}
       <div className="card">
         <div className="row" style={{ justifyContent: 'space-between' }}>

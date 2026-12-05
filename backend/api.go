@@ -610,7 +610,9 @@ func (a *API) handlePutSettings(w http.ResponseWriter, r *http.Request, uid stri
 		writeJSON(w, http.StatusBadRequest, map[string]any{"code": "INVALID_SETTINGS", "message": err.Error()})
 		return
 	}
-	a.log("info", "更新设置", r, map[string]any{"uid": uid, "auto_connect": settings.AutoConnect})
+	a.log("info", "更新设置", r, map[string]any{
+		"uid": uid, "auto_connect": settings.AutoConnect, "auto_reconnect": settings.AutoReconnect,
+	})
 	note := "设置已保存"
 	if !a.networkOK {
 		note = "设置已保存；网络控制 Helper 不可用"

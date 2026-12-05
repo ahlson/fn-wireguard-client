@@ -13,7 +13,7 @@ export default function Routes(_props: PageProps) {
 
   return (
     <>
-      <div className="notice">仅实现分流路由：连接时把 AllowedIPs 中的网段写入 wg-fn 的路由，断开时精确清理。不会修改默认网关，也不会触碰 Docker 网络或现有 WireGuard 客户端。</div>
+      <div className="notice">分流模式：连接时仅为配置中 AllowedIPs 指定的网段建立路由，断开时自动清理；不改动系统默认网关。</div>
       <div className="card">
         <h2>网络路由</h2>
         <table>

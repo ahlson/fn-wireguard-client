@@ -57,7 +57,7 @@ export default function App() {
           <div className="brand-mark">WG</div>
           <div>
             <div className="brand-name">FN-WireGuard</div>
-            <div className="brand-sub">独立客户端控制面板</div>
+            <div className="brand-sub">安全上网控制面板</div>
           </div>
         </div>
         <nav className="nav">
@@ -76,12 +76,12 @@ export default function App() {
         <div className="topbar">
           <div>
             <h1>FN-WireGuard Client</h1>
-            <p className="subtitle">专业中文控制面板 · 独立配置与状态目录</p>
+            <p className="subtitle">在飞牛 NAS 上轻松管理 WireGuard 加密隧道</p>
           </div>
           <div className="row">
             <span className="badge">版本 {system.version}</span>
             <span className={`badge ${system.network_control.available ? 'ok' : 'warn'}`}>
-              {system.network_control.available ? '网络控制可用' : '网络控制未启用'}
+              {system.network_control.available ? '服务正常' : '服务未就绪'}
             </span>
           </div>
         </div>

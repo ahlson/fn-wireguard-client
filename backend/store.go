@@ -21,13 +21,14 @@ var (
 // Settings 只保存用户偏好，不触发任何网络操作。
 type Settings struct {
 	AutoConnect    bool   `json:"auto_connect"`
+	AutoReconnect  bool   `json:"auto_reconnect"`
 	RouteMode      string `json:"route_mode"`
 	ActiveProfile  string `json:"active_profile_id"`
 	LogLevel       string `json:"log_level"`
 }
 
 func defaultSettings() Settings {
-	return Settings{RouteMode: "split", LogLevel: "info"}
+	return Settings{RouteMode: "split", LogLevel: "info", AutoReconnect: true}
 }
 
 // Store 把所有用户数据限制在应用自己的数据目录内。

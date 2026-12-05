@@ -14,7 +14,7 @@ export default function Peers(_props: PageProps) {
   return (
     <>
       <div className="notice">
-        连接后，最新握手时间与收发流量来自内核 WireGuard 实时状态；未连接时这些字段显示配置值或为空。
+        这里展示每个服务端的连接信息与实时流量。连接成功后会显示最新握手时间、收发字节数；尚未连接时这些字段为空。
       </div>
       {error && <p className="error">{error}</p>}
       <div className="card">
