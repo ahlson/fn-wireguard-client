@@ -1,0 +1,14 @@
+{
+  ".url": {
+    "fn-wireguard-server.Application": {
+      "title": "FN-WireGuard Server",
+      "icon": "images/icon_{0}.png",
+      "type": "iframe",
+      "protocol": "",
+      "gatewayPrefix": "/app/fn-wireguard-server",
+      "gatewaySocket": "app.sock",
+      "url": "/app/fn-wireguard-server",
+      "allUsers": false
+    }
+  }
+}

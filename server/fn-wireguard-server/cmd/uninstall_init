@@ -1,0 +1,10 @@
+#!/bin/bash
+set -u
+# 卸载前先停止服务：会清理 wg-srv 接口与本应用 NAT 规则。
+if [ -x "${TRIM_APPDEST:-}/cmd/main" ]; then
+    "${TRIM_APPDEST}/cmd/main" stop 2>/dev/null || true
+fi
+if [ -n "${TRIM_PKGVAR:-}" ] && [ -d "${TRIM_PKGVAR}" ]; then
+    echo "$(date '+%Y-%m-%d %H:%M:%S') - 卸载开始：保留用户配置与密钥。" >> "${TRIM_PKGVAR}/info.log" 2>/dev/null || true
+fi
+exit 0

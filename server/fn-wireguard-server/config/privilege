@@ -1,0 +1,7 @@
+{
+  "defaults": {
+    "run-as": "root"
+  },
+  "username": "fnwgsrv_client",
+  "groupname": "fnwgsrv_client"
+}

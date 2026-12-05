@@ -1,0 +1,9 @@
+#!/bin/bash
+set -u
+### 安装文件后执行，此时 TRIM_PKGVAR 已就绪。
+if [ -n "${TRIM_PKGVAR:-}" ]; then
+    mkdir -p "${TRIM_PKGVAR}/logs" 2>/dev/null || true
+    chmod 700 "${TRIM_PKGVAR}" "${TRIM_PKGVAR}/logs" 2>/dev/null || true
+    echo "$(date '+%Y-%m-%d %H:%M:%S') - 安装完成。" >> "${TRIM_PKGVAR}/info.log" 2>/dev/null || true
+fi
+exit 0

@@ -1,0 +1,6 @@
+#!/bin/bash
+set -u
+if [ -n "${TRIM_PKGVAR:-}" ] && [ -d "${TRIM_PKGVAR}" ]; then
+    echo "$(date '+%Y-%m-%d %H:%M:%S') - 配置已更新。" >> "${TRIM_PKGVAR}/info.log" 2>/dev/null || true
+fi
+exit 0

@@ -1,0 +1,14 @@
+appname               = fn-wireguard-server
+version               = 0.1.0
+display_name          = FN-WireGuard Server
+desc                  = FN-WireGuard Server 是运行在飞牛 fnOS 上的 WireGuard 服务端。通过中文面板创建和管理客户端、一键生成配置与二维码、实时查看在线状态与流量；支持 NAT 转发与开机自动运行。开源地址：https://github.com/ahlson/fn-wireguard-client
+platform              = x86
+source                = thirdparty
+maintainer            = ahlson
+distributor           = ahlson
+os_min_version        = 1.1.3100
+desktop_uidir         = ui
+desktop_applaunchname = fn-wireguard-server.Application
+ctl_stop              = true
+checkport             = false
+disable_authorization_path = true

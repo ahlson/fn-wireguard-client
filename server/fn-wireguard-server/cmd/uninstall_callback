@@ -1,0 +1,4 @@
+#!/bin/bash
+set -u
+# 默认保留用户数据；服务的网络清理已在 uninstall_init 中完成。
+exit 0
