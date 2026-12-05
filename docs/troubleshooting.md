@@ -19,7 +19,14 @@
 
 ## 点击连接/断开/重连没有效果
 
-这是预期行为。当前版本网络控制未启用，接口返回 `501 NETWORK_CONTROL_UNAVAILABLE`。原因与官方能力调查见 [`permissions.md`](permissions.md)。
+先确认 Helper 是否可用：
+
+- 打开"系统诊断"查看 Helper 状态；`GET /api/v1/system` 的 `network_control.available` 应为 `true`。
+- 若为 `false`，接口返回 `501 NETWORK_CONTROL_UNAVAILABLE`，通常是 root Helper 未启动或 `helper.sock` 权限异常。检查应用日志（`TRIM_PKGVAR/info.log`）中是否有 "root Helper 已就绪"。
+- 若应用以 `run-as=package` 身份安装（旧版本），需要重新安装当前 `run-as=root` 的包，生命周期脚本才能启动 root Helper。
+- 连接失败（`502 CONNECT_FAILED`）会显示 Helper 的具体错误，如参数校验失败、内核接口创建失败；此时不会留下半连接状态（Helper 自动回滚）。
+
+Helper 的依赖与权限说明见 [`permissions.md`](permissions.md) 第八节。
 
 ## 诊断显示内核模块或工具缺失
 

@@ -15,15 +15,31 @@ type Diagnostic struct {
 	Detail string `json:"detail"`
 }
 
-func runDiagnostics(dataDir string) []Diagnostic {
+func runDiagnostics(dataDir string, helper *helperClient) []Diagnostic {
+	networkDiag := Diagnostic{Name: "网络控制", Status: "unavailable", Detail: "root Helper 不可用，请确认 Helper 已启动"}
+	if helper != nil && helper.available() {
+		if status, err := helper.status(); err == nil {
+			moduleText := "内核模块未知"
+			if status.KernelModule {
+				moduleText = "WireGuard 内核模块已加载"
+			}
+			networkDiag = Diagnostic{Name: "网络控制", Status: "ok", Detail: "root Helper 就绪（wgctrl/netlink） · " + moduleText}
+		} else {
+			networkDiag = Diagnostic{Name: "网络控制", Status: "error", Detail: "Helper 连接失败：" + err.Error()}
+		}
+	}
 	out := []Diagnostic{
 		{Name: "运行时", Status: "ok", Detail: runtime.GOOS + "/" + runtime.GOARCH + " " + runtime.Version()},
-		{Name: "网络控制", Status: "unavailable", Detail: "官方 FPK 权限模型未提供受支持的宿主网络接口管理能力，详见 docs/permissions.md"},
+		networkDiag,
 	}
 	out = append(out, diagnosticKernel())
 	out = append(out, diagnosticModule("wireguard"))
-	out = append(out, diagnosticTool("wg"))
 	out = append(out, diagnosticTool("ip"))
+	// wg 命令非必需：Helper 通过 wgctrl(netlink) 直接操作内核，不依赖用户态 wg。
+	out = append(out, Diagnostic{
+		Name: "工具 wg", Status: "info",
+		Detail: "非必需：Helper 使用 wgctrl/netlink，不调用用户态 wg 命令",
+	})
 	out = append(out, diagnosticTUN())
 	out = append(out, diagnosticDataDir(dataDir))
 	out = append(out, Diagnostic{

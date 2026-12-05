@@ -1,8 +1,10 @@
 export interface NetworkControlInfo {
   available: boolean;
-  code: string;
-  reason: string;
-  reference: string;
+  code?: string;
+  reason?: string;
+  mode?: string;
+  interface?: string;
+  reference?: string;
 }
 
 export interface SystemInfo {
@@ -21,6 +23,21 @@ export interface StateInfo {
   reason?: string;
 }
 
+export interface RuntimeInfo {
+  exists: boolean;
+  up: boolean;
+  addresses: string[];
+  mtu: number;
+  public_key: string;
+  listen_port: number;
+  any_handshake: boolean;
+  total_transmit_bytes: number;
+  total_receive_bytes: number;
+  routes_applied: boolean;
+  managed_routes: string[];
+  kernel_module: boolean;
+}
+
 export interface StatusInfo {
   interface: string;
   route_mode: string;
@@ -32,6 +49,7 @@ export interface StatusInfo {
     route_reachable: StateInfo;
   };
   active_profile: { id: string; name: string; endpoint: string } | null;
+  runtime: RuntimeInfo | null;
 }
 
 export interface PeerView {
@@ -81,6 +99,9 @@ export interface PeerRuntime {
   persistent_keepalive: number;
   preshared_key_set: boolean;
   last_handshake: string | null;
+  has_handshake: boolean;
+  transmit_bytes: number;
+  receive_bytes: number;
 }
 
 export interface RouteItem {

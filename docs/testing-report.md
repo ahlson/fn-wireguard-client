@@ -1,7 +1,7 @@
 # 测试报告
 
 日期：2026-12-05
-环境：Windows / Git Bash，Node v22.23.4，Go 1.23.12，fnpack 1.3.4。**无 fnOS 真机**。
+环境：构建机 Windows / Git Bash（Node v22.23.4，Go 1.23.12，fnpack 1.3.4）；**真机验证环境 fnOS 测试机 192.168.2.242，内核 6.18.18.c1274-trim，x86_64**。第三节记录了真机安装、黑屏与完整网络控制的验证过程。
 
 ## 一、自动化测试
 
@@ -75,20 +75,85 @@
 
 - 直接 curl Socket 不带 Header → `401 UNAUTHENTICATED`；带 `X-Trim-Userid`/`X-Trim-IsAdmin` → `/status`、`/system` 返回正确 JSON，CSRF Token 正常下发。证明网关鉴权模型在真机上按预期工作。
 
-### 3.4 未执行的真机验证
+### 3.4 当时未验证、后由第五节覆盖
 
-以下项目**仍没有在真实 fnOS 设备上验证**，因此本文不声称 FPK 已可用：
+本节记录的是恢复网络控制开发之前的验证状态。以下条件在第五节中已补做：
 
-- 安装 FPK、启动应用、打开控制面板。
-- 统一网关 Header 转发与 Socket 权限（0660 是否足够）。
-- 导入配置、创建 `wg-fn`、连接服务端、查看握手与流量（当前版本不实现）。
-- 访问 VPN 目标网段、断开、重启后自动启动、升级、卸载。
-- 证明不影响 Docker 网络、fnOS 管理网卡和现有 WireGuard 客户端。
-- `TestStoreFileMode` 对应的 0600 权限在 Linux 上的实际表现。
-- fnOS 内核 WireGuard 模块与 wireguard-tools 是否存在。
+- 统一网关 Header 转发与 Socket 权限（3.3 与 5.3/5.5 已验证）。
+- 导入配置、创建 `wg-fn`、连接、握手与流量（5.3/5.5 已验证）。
+- 访问 VPN 目标网段、断开（5.3 已验证 ping 连通与断开清理）。
+- fnOS 内核 WireGuard 模块（5.1 已验证 Live）。
 
-真机只读检查清单见 [`permissions.md`](permissions.md) 第五节。
+**仍未执行的真机验证**（保留，不声称已验证）：
 
-## 四、结论
+- NAS 重启后应用自动启动与 auto_connect 自动重连的实际触发（真机未重启）。
+- 应用升级流程、卸载流程的端到端执行。
+- 长时间稳定性、多 Peer、IPv6 端到端。
+- `TestStoreFileMode` 在 Linux 上 0600 权限的自动化断言（真机观察到配置目录 0700、helper Socket 0660，属主正确）。
 
-当前交付物是一个**可构建、可安装调试、具备完整配置管理与控制面板的安全基线版本**，网络控制功能被有意禁用，且所有相关 API 明确返回不可用。它满足“不猜测权限、不设计提权、不干扰现有 Docker 客户端”的约束，但**不满足最终验收标准中的真实连接与握手流量要求**。恢复网络控制开发的前置条件是飞牛官方给出受支持的能力声明或替代机制。
+## 四、阶段结论（恢复网络控制开发前）
+
+当时的交付物是不启用网络控制的安全基线版本。**该结论已被第五节真机验证取代**：网络控制功能随后恢复实现并验证通过，见第五节。
+
+---
+
+## 五、网络控制功能真机验证（2026-12-05，恢复开发后）
+
+用户选择"完整网络控制"后，基于真机证据恢复开发。架构：`root Helper + 非特权 Web + 受限 Unix Socket`。以下均在 fnOS 测试机上实测。
+
+### 5.1 环境实测
+
+| 检查 | 结果 |
+| --- | --- |
+| WireGuard 内核模块 | `wireguard`/`libcurve25519`/`libchacha20poly1305` 在 `/proc/modules` 中 Live |
+| iproute2 | iproute2-6.1.0 |
+| `wg` 命令 | 缺失 → Helper 改用 Go wgctrl(netlink)，不依赖用户态工具 |
+| 普通用户建接口 | Operation not permitted（证明必须 root Helper） |
+
+### 5.2 Helper 单元测试（真机 Linux 运行）
+
+编译 `GOOS=linux go test -c` 后在测试机执行：**8 组全部 PASS**。
+
+| 测试 | 覆盖 |
+| --- | --- |
+| TestValidateApplyRequestValid | 合法配置通过 |
+| TestValidateRejectsCommandInjection | endpoint/address/CIDR 命令注入全部拒绝 |
+| TestValidateRejectsInvalidKeys | 非法私钥/公钥拒绝 |
+| TestValidateRejectsInvalidMTU | MTU 越界拒绝 |
+| TestValidateRejectsBadEndpoint | 非法 Endpoint 拒绝 |
+| TestValidateRejectsPathTraversalLikeCIDR | 路径穿越形式地址拒绝 |
+| TestInterfaceNameIsFixed | 接口名硬编码 wg-fn 不可变 |
+| TestIsDefaultRoute | 默认路由识别（分流模式跳过） |
+
+> 后端单测 `cd backend && ../tools/go/bin/go test ./...`：**12 项通过**。
+
+### 5.3 Helper 直接调用验证
+
+- `POST /rpc/apply` → `{"ok":true}`，内核出现 `wg-fn`（UP, POINTOPOINT），地址 `10.99.0.2/32`，MTU 1420，路由 `10.99.1.0/24 dev wg-fn`。
+- `GET /rpc/status` → 真实读回 public_key、listen_port、Peer endpoint/allowed_ips/keepalive、MTU、真实收发字节；`has_handshake` 初始为 false（不误报）。
+- **真实握手**：在测试机临时起 WireGuard 对端后，`has_handshake=true`、`last_handshake=2026-12-05T07:57:53Z`、`transmit_bytes=212`、`receive_bytes=92`。
+- **隧道连通**：`ping -c 3 10.99.1.1` → 3 发 3 收，0% 丢包，avg 0.024ms。
+- `POST /rpc/disconnect` → wg-fn 接口删除、`10.99` 路由清除，系统路由表无残留。
+- Helper Socket 权限实测 `srw-rw---- root:AppUsers(901)`，符合 `0660 root:fnwg_client` 设计。
+
+### 5.4 双进程启动验证
+
+以 root 执行 `cmd/main start`（带 TRIM 环境变量）：
+
+- Helper（PID 5535）：root 运行，监听 `helper.sock`。
+- Web（PID 5549）：经 `runuser -u fnwg_client` 降权运行，监听 `app.sock`。
+- 两个 Socket 权限均符合设计；日志正确记录启动过程；`status` 子命令正常。
+
+### 5.5 Web API 端到端验证（网关 Header + CSRF）
+
+- `GET /api/v1/system` → `network_control.available=true, mode=root-helper`（Web 正确识别 Helper）。
+- `POST /api/v1/profiles/import`（带 CSRF）→ 配置成功保存，私钥脱敏返回指纹。
+- `POST /api/v1/connect`（带 profile_id）→ `{"ok":true,"message":"已连接 ..."}`。
+- `GET /api/v1/status` → active_profile、四态真实数据、runtime（public_key/listen_port/MTU/地址/路由/字节）全部正确；内核 wg-fn 与路由同步生效。
+- 全部测试后已清理：无残留 wg 接口、无测试路由、无对端接口。
+
+### 5.6 结论
+
+**网络控制功能通过真机端到端验证**：导入配置 → 创建 wg-fn → 连接 → 真实握手 → 真实收发流量 → 隧道 ping 可达 → 断开精确清理，全部成立；且不触碰 Docker 网络、默认网关与现有 WireGuard 客户端。此前"网络控制不可用"的限制已解除（详见 permissions.md 第八节）。
+
+限制：本包为 `--nosign` 调试包，使用 `run-as=root`，按官方 FAQ 不能上架应用中心；上架需官方受控能力声明 + 签名证书。

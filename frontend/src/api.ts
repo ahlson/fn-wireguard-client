@@ -70,7 +70,7 @@ export const api = {
     mutate<ProfileView>('PUT', `profiles/${encodeURIComponent(id)}`, profile),
   deleteProfile: (id: string) =>
     mutate<{ deleted: boolean }>('DELETE', `profiles/${encodeURIComponent(id)}`),
-  connect: () => mutate<{ code: string; message: string }>('POST', 'connect', {}),
+  connect: (profileId?: string) => mutate<{ ok: boolean; message: string }>('POST', 'connect', profileId ? { profile_id: profileId } : {}),
   disconnect: () => mutate<{ code: string; message: string }>('POST', 'disconnect', {}),
   reconnect: () => mutate<{ code: string; message: string }>('POST', 'reconnect', {}),
   peers: () => get<{ items: PeerRuntime[]; runtime_available: boolean }>('peers'),
@@ -78,6 +78,6 @@ export const api = {
   routes: () => get<{ items: RouteItem[]; applied: boolean; reason?: string }>('routes'),
   logs: () => get<{ lines: string[]; redacted: boolean }>('logs'),
   settings: () => get<{ settings: SettingsView; network_control: NetworkControlInfo }>('settings'),
-  saveSettings: (settings: SettingsView) => mutate<{ settings: SettingsView }>('PUT', 'settings', settings),
+  saveSettings: (settings: SettingsView) => mutate<{ settings: SettingsView; note?: string }>('PUT', 'settings', settings),
   diagnostics: () => mutate<{ items: DiagnosticItem[] }>('POST', 'diagnostics', {}),
 };

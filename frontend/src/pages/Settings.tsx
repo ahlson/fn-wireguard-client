@@ -17,7 +17,7 @@ export default function Settings(_props: PageProps) {
     setError('');
     setMessage('');
     api.saveSettings(settings)
-      .then(() => setMessage('设置已保存；自动连接仅为偏好，网络控制不可用时不会触发连接。'))
+      .then((r) => setMessage(r.note || '设置已保存'))
       .catch((err: Error) => setError(err.message));
   };
 
@@ -53,7 +53,7 @@ export default function Settings(_props: PageProps) {
             <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
               <input type="checkbox" style={{ width: 'auto' }} checked={settings.auto_connect}
                 onChange={(e) => setSettings({ ...settings, auto_connect: e.target.checked })} />
-              开机自动连接（偏好开关；当前不具备执行能力）
+              开机自动连接（需在系统层面配置启动触发）
             </label>
             <div className="spacer" />
             <div className="actions"><button className="primary" onClick={save}>保存设置</button></div>

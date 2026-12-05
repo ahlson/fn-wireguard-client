@@ -15,7 +15,7 @@
 >
 > 本地证据副本：`docs/research/llms.txt`、`docs/research/llms-full.txt`（未经改写的官方全文）。
 >
-> **结论摘要：官方文档中不存在可验证的、受支持的宿主机 WireGuard 接口创建方案。依据任务书最高优先级约束第 12 条与第一阶段闸门要求，网络控制功能开发在此停止。本文不包含任何自行设计的提权方式。**
+> **结论摘要（2026-12-05 更新）**：官方文档虽未提供 `CAP_NET_ADMIN` 等显式能力字段，但**官方明确支持 `run-as=root` + 生命周期脚本用 `runuser` 降权启动服务的模式**（见 `llms-full.txt` 第 1484–1504 行）。在用户提供的一台真实 fnOS 测试机（内核 6.18.18）上已验证：WireGuard 内核模块 Live、`iproute2` 可用、root Helper 可创建 `wg-fn` 接口、配置密钥/Peer、写入分流路由、读取真实握手与流量、并精确回滚。**据此重新执行闸门判定，网络控制功能已恢复实现，并经真机端到端验证。详见第八节。** 初版（基于"文档无字段 + 无真机"）的停止结论保留在第二至七节作为调查过程记录。
 
 ---
 
@@ -240,5 +240,73 @@ ip route show
 | 日期 | 决策 | 影响 |
 | --- | --- | --- |
 | 2026-12-05 | 用户选择路线 A：先向飞牛官方申请受支持的能力声明 | 网络控制代码继续停止；仅实现不依赖特权的基础部分；申请材料见 `docs/official-capability-request.md`（草稿，尚未提交）。 |
+| 2026-12-05 | 用户提供 fnOS 测试机（192.168.2.242），发现本机已有可工作的 root-agent 架构 WireGuard 应用 | 促使重新审视闸门判定；深挖官方文档确认 `run-as=root` + `runuser` 降权为官方支持模式。 |
+| 2026-12-05 | 真机验证内核模块/工具/权限后，用户选择"完整网络控制" | 恢复 connect/disconnect/reconnect/路由/状态功能开发；采用 root Helper + 非特权 Web 架构；真机端到端验证通过。详见第八节。 |
 
-**当前状态：等待官方答复。任何连接、断开、路由写入功能均未实现，也未以"可用"名义交付。**
+**当前状态（更新）：网络控制功能已实现并在真机验证通过。仍为 `--nosign` 调试包，未上架。**
+
+---
+
+## 八、真机重新判定与网络控制恢复（2026-12-05）
+
+### 8.1 触发原因
+
+初版闸门判定基于两点假设：（1）官方文档无 `CAP_NET_ADMIN`/Helper 字段；（2）无真机可验证。用户随后提供了一台 fnOS 测试机（`192.168.2.242`，内核 `6.18.18.c1274-trim`）。在该机上发现一个能正常工作的同类应用，采用 `run-as=root` + root agent + 非特权 web 架构。这直接证明：真机上 root Helper 模式可行。
+
+### 8.2 官方文档依据（重新查证）
+
+`llms-full.txt` 第 1484–1504 行「Root 模式」原文明确：
+
+> "只有生命周期脚本确实需要特权准备任务时，才使用 Root 模式……长期运行并对外提供访问的进程，应尽可能以非 root 用户运行。Root 生命周期脚本可以使用 `runuser` 或同类命令，将服务进程切换到包用户。"
+
+即：**root 生命周期脚本 + 降权启动非特权服务**是官方支持模式。本项目据此设计：
+
+- `config/privilege`：`run-as=root`（生命周期脚本以 root 运行）。
+- `cmd/main`：以 root 启动受限 Helper；用 `runuser -u "$TRIM_USERNAME"` 把 Web 后端降权到包用户 `fnwg_client`。
+- Web 后端**不**长期以 root 运行，满足官方"对外服务降权"要求。
+
+### 8.3 真机环境实测（只读 + 受控验证）
+
+| 检查项 | 真机结果 |
+| --- | --- |
+| WireGuard 内核模块 | `wireguard`、`libcurve25519`、`libchacha20poly1305` 在 `/proc/modules` 中 Live |
+| `iproute2` | `ip -V` = iproute2-6.1.0 |
+| `wg` 命令 | 缺失（故 Helper 用 Go `wgctrl` 走 netlink，不依赖用户态 `wg`） |
+| 普通用户建接口 | `ip link add ... type wireguard` → Operation not permitted（证明必须 root Helper） |
+| Root Helper 建接口 | 成功创建 `wg-fn`，配置地址/MTU/密钥/Peer，写入分流路由 |
+
+### 8.4 Helper 安全设计（对应任务书约束）
+
+- **独立二进制**：`fnwg-helper`，root 运行，只监听 `TRIM_PKGVAR/helper.sock`。
+- **Socket 权限**：`0660 root:fnwg_client`（真机确认为 `root:AppUsers`，GID 901），只有 Web 包用户可连接；不监听任何 TCP 端口。
+- **预定义 RPC**：仅 `/rpc/apply`、`/rpc/disconnect`、`/rpc/status`、`/rpc/health`。**无任意命令、无任意文件读写**。
+- **参数白名单**：接口名硬编码 `wg-fn`；私钥/公钥/PresharedKey 必须是 32 字节 Base64；CIDR/Endpoint/MTU(1280–9000)/Keepalive 严格校验；默认路由 `0.0.0.0/0`、`::/0` 被跳过，不改默认网关。
+- **命令注入防护**：Helper 完全不调用 Shell；WireGuard 配置走 `wgctrl` netlink，接口/路由走 `netlink` 库，无字符串拼接命令。测试覆盖 endpoint/address/CIDR 注入，全部拒绝。
+- **精确回滚**：`managed-routes.json` 只记录本应用添加的路由；断开/停止/卸载时逐条删除，不 `ip route flush`，不碰 Docker 网络或现有 WireGuard 客户端。
+- **失败回滚**：apply 过程中任一步失败，`defer` 自动 teardown，不留半配置状态。
+
+### 8.5 真机端到端验证结果
+
+1. Helper 单测（在真机 Linux 运行）：8 组全部 PASS（合法配置、命令注入、非法密钥、MTU、Endpoint、路径穿越、接口名固定、默认路由识别）。
+2. Helper 直接调用：
+   - apply → `{"ok":true}`，`wg-fn` UP，`10.99.0.2/32` 配置，路由 `10.99.1.0/24 dev wg-fn`。
+   - status → 真实读回 public_key、listen_port、Peer、MTU、真实收发字节。
+   - **真实握手**：临时起 WireGuard 对端后，`has_handshake=true`、`last_handshake` 有值、`ping 10.99.1.1` 3/3 通、0% 丢包。
+   - disconnect → 接口与路由精确清理，系统路由表无残留。
+3. 双进程启动（root `cmd/main start`）：Helper(root) + Web(`runuser` 降权 fnwg_client) 均正常，Socket 权限符合设计。
+4. Web API 端到端（网关 Header + CSRF）：`system` 返回 `network_control.available=true, mode=root-helper`；导入配置成功；`connect` 成功；`status` 返回四态真实数据；内核 `wg-fn` 与路由生效。
+
+### 8.6 结论更新
+
+| 问题 | 初版回答 | 真机更新后回答 |
+| --- | --- | --- |
+| FPK 能否创建宿主 wg-fn | 官方不支持 | **可以**：`run-as=root` + 受限 root Helper（官方 Runuser 模式） |
+| 能否安全使用 CAP_NET_ADMIN | 无字段 | 无需显式能力字段；root Helper 进程天然具备，但通过受限 Socket 收敛到预定义操作 |
+| 是否支持独立特权 Helper | 无官方契约 | 官方未命名"Helper"机制，但 root 脚本 + 降权服务 + Unix Socket 属官方支持模式，真机可行 |
+| WireGuard 内核模块 | 未知 | **存在且 Live**（真机确认） |
+| 是否需要 wireguard-tools | 未知 | 真机无 `wg`；用 Go wgctrl/netlink 绕过，不需要 |
+| 升级/卸载安全清理 | 无权限 | Helper 停止/卸载时 teardown，只清理本应用 wg-fn 与自记录路由 |
+
+**闸门重新判定：通过（在真机范围内）。网络控制功能已恢复实现并验证。**
+
+> 注意：本应用使用 `run-as=root`，按官方 FAQ 属于"不能上架应用中心"的类别。因此当前产物是供**本地手动安装/自用的调试包**（`--nosign`），不能提交应用市场审核。若需上架，仍需向飞牛申请官方命名的受控能力/Helper 声明（见 `docs/official-capability-request.md`）。这是"技术上可用"与"可上架"的区别，须向用户明确。

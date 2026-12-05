@@ -1,11 +1,20 @@
 #!/bin/bash
 set -u
 
+# 双进程架构：
+#   - Helper（root）：只监听受限 Unix Socket，执行预定义的网络操作
+#   - Web 后端（非特权包用户）：处理网关请求，通过 Socket 调用 Helper
+# 本脚本以 root 运行（privilege run-as=root），按官方文档用 runuser 降权启动 Web。
+
 APP_DIR="${TRIM_APPDEST:-}"
 DATA_DIR="${TRIM_PKGVAR:-}"
-PID_FILE="${DATA_DIR}/app.pid"
-SOCKET="${APP_DIR}/app.sock"
-BIN="${APP_DIR}/server/fnwg-server"
+RUN_USER="${TRIM_USERNAME:-fnwg_client}"
+APP_PID_FILE="${DATA_DIR}/app.pid"
+HELPER_PID_FILE="${DATA_DIR}/helper.pid"
+GATEWAY_SOCKET="${APP_DIR}/app.sock"
+HELPER_SOCKET="${DATA_DIR}/helper.sock"
+WEB_BIN="${APP_DIR}/server/fnwg-server"
+HELPER_BIN="${APP_DIR}/server/fnwg-helper"
 LOG_FILE="${DATA_DIR}/info.log"
 STATIC_DIR="${APP_DIR}/ui"
 PREFIX="/app/fn-wireguard-client"
@@ -26,68 +35,26 @@ check_process() {
     [ -n "${pid}" ] && kill -0 "${pid}" 2>/dev/null
 }
 
-status_app() {
-    if [ -f "${PID_FILE}" ]; then
-        local pid
-        pid="$(head -n 1 "${PID_FILE}" | tr -d '[:space:]')"
-        if check_process "${pid}"; then
-            return 0
-        fi
-        rm -f "${PID_FILE}"
-    fi
-    return 1
+read_pid() {
+    local file="$1"
+    [ -f "${file}" ] && head -n 1 "${file}" | tr -d '[:space:]' || echo ""
 }
 
-start_app() {
-    [ -n "${APP_DIR}" ] || fail_msg "启动失败：缺少 TRIM_APPDEST 环境变量。"
-    [ -n "${DATA_DIR}" ] || fail_msg "启动失败：缺少 TRIM_PKGVAR 环境变量。"
-    mkdir -p "${DATA_DIR}/logs" 2>/dev/null || fail_msg "启动失败：无法创建应用数据目录。"
-    [ -x "${BIN}" ] || fail_msg "启动失败：后端程序缺失或不可执行（${BIN}）。"
-    [ -d "${STATIC_DIR}" ] || fail_msg "启动失败：前端资源目录缺失。"
+helper_alive() { check_process "$(read_pid "${HELPER_PID_FILE}")"; }
+web_alive()    { check_process "$(read_pid "${APP_PID_FILE}")"; }
 
-    if status_app; then
-        log_msg "已经在运行，跳过重复启动。"
-        return 0
-    fi
-
-    rm -f "${SOCKET}"
-    log_msg "正在启动服务..."
-    "${BIN}" \
-        -socket "${SOCKET}" \
-        -data-dir "${DATA_DIR}" \
-        -static-dir "${STATIC_DIR}" \
-        -prefix "${PREFIX}" \
-        >> "${LOG_FILE}" 2>&1 &
-    local pid=$!
-    printf "%s" "${pid}" > "${PID_FILE}"
-
-    local count=0
-    while [ ! -S "${SOCKET}" ] && [ "${count}" -lt 20 ]; do
-        if ! check_process "${pid}"; then
-            rm -f "${PID_FILE}"
-            fail_msg "启动失败：服务进程异常退出，请查看应用日志。"
-        fi
+wait_for_socket() {
+    local path="$1" count=0
+    while [ ! -S "${path}" ] && [ "${count}" -lt 20 ]; do
         sleep 1
         count=$((count + 1))
     done
-
-    if [ ! -S "${SOCKET}" ]; then
-        kill -TERM "${pid}" 2>/dev/null || true
-        rm -f "${PID_FILE}"
-        fail_msg "启动失败：网关 Socket 未能在 20 秒内就绪。"
-    fi
-    log_msg "服务已就绪，PID=${pid}。"
-    return 0
+    [ -S "${path}" ]
 }
 
-stop_app() {
-    log_msg "正在停止服务..."
-    if [ ! -f "${PID_FILE}" ]; then
-        rm -f "${SOCKET}"
-        return 0
-    fi
+stop_web() {
     local pid
-    pid="$(head -n 1 "${PID_FILE}" | tr -d '[:space:]')"
+    pid="$(read_pid "${APP_PID_FILE}")"
     if check_process "${pid}"; then
         kill -TERM "${pid}" 2>/dev/null || true
         local count=0
@@ -95,30 +62,109 @@ stop_app() {
             sleep 1
             count=$((count + 1))
         done
-        if check_process "${pid}"; then
-            kill -KILL "${pid}" 2>/dev/null || true
-        fi
+        check_process "${pid}" && kill -KILL "${pid}" 2>/dev/null || true
     fi
-    rm -f "${PID_FILE}" "${SOCKET}"
-    log_msg "服务已停止。仅清理本应用 Socket，不涉及任何网络接口或路由。"
+    rm -f "${APP_PID_FILE}" "${GATEWAY_SOCKET}"
+}
+
+stop_helper() {
+    # Helper 收到 SIGTERM 会自行 teardown：只清理本应用创建的 wg-fn 接口与路由。
+    local pid
+    pid="$(read_pid "${HELPER_PID_FILE}")"
+    if check_process "${pid}"; then
+        kill -TERM "${pid}" 2>/dev/null || true
+        local count=0
+        while check_process "${pid}" && [ "${count}" -lt 10 ]; do
+            sleep 1
+            count=$((count + 1))
+        done
+        check_process "${pid}" && kill -KILL "${pid}" 2>/dev/null || true
+    fi
+    rm -f "${HELPER_PID_FILE}" "${HELPER_SOCKET}"
+}
+
+start_app() {
+    [ -n "${APP_DIR}" ] || fail_msg "启动失败：缺少 TRIM_APPDEST。"
+    [ -n "${DATA_DIR}" ] || fail_msg "启动失败：缺少 TRIM_PKGVAR。"
+    mkdir -p "${DATA_DIR}/logs" "${DATA_DIR}/profiles" 2>/dev/null || fail_msg "启动失败：无法创建数据目录。"
+    [ -x "${HELPER_BIN}" ] || fail_msg "启动失败：Helper 程序缺失。"
+    [ -x "${WEB_BIN}" ] || fail_msg "启动失败：后端程序缺失。"
+
+    # 防止重复启动。
+    if web_alive && helper_alive; then
+        log_msg "服务已在运行，跳过重复启动。"
+        return 0
+    fi
+    # 若只活着一个，先全部清理再重启，避免状态不一致。
+    stop_web
+    stop_helper
+
+    local app_gid
+    app_gid="$(id -g "${RUN_USER}" 2>/dev/null || echo '')"
+
+    # 1. 启动 root Helper（只监听受限 Socket）。
+    rm -f "${HELPER_SOCKET}"
+    log_msg "正在启动 root Helper..."
+    if [ -n "${app_gid}" ]; then
+        "${HELPER_BIN}" -socket "${HELPER_SOCKET}" -data-dir "${DATA_DIR}" -gid "${app_gid}" >> "${LOG_FILE}" 2>&1 &
+    else
+        "${HELPER_BIN}" -socket "${HELPER_SOCKET}" -data-dir "${DATA_DIR}" >> "${LOG_FILE}" 2>&1 &
+    fi
+    local helper_pid=$!
+    printf "%s" "${helper_pid}" > "${HELPER_PID_FILE}"
+    if ! wait_for_socket "${HELPER_SOCKET}"; then
+        if ! check_process "${helper_pid}"; then
+            fail_msg "启动失败：Helper 进程异常退出。"
+        fi
+        fail_msg "启动失败：Helper Socket 未就绪。"
+    fi
+    log_msg "root Helper 已就绪，PID=${helper_pid}。"
+
+    # 2. 以非特权包用户启动 Web 后端（官方文档 runuser 降权模式）。
+    rm -f "${GATEWAY_SOCKET}"
+    log_msg "正在启动 Web 后端（用户 ${RUN_USER}）..."
+    if command -v runuser >/dev/null 2>&1; then
+        runuser -u "${RUN_USER}" -- "${WEB_BIN}" \
+            -socket "${GATEWAY_SOCKET}" \
+            -data-dir "${DATA_DIR}" \
+            -static-dir "${STATIC_DIR}" \
+            -prefix "${PREFIX}" \
+            -helper-socket "${HELPER_SOCKET}" \
+            >> "${LOG_FILE}" 2>&1 &
+    else
+        su -s /bin/sh -c "\"${WEB_BIN}\" -socket \"${GATEWAY_SOCKET}\" -data-dir \"${DATA_DIR}\" -static-dir \"${STATIC_DIR}\" -prefix \"${PREFIX}\" -helper-socket \"${HELPER_SOCKET}\"" "${RUN_USER}" \
+            >> "${LOG_FILE}" 2>&1 &
+    fi
+    local web_pid=$!
+    printf "%s" "${web_pid}" > "${APP_PID_FILE}"
+    if ! wait_for_socket "${GATEWAY_SOCKET}"; then
+        if ! check_process "${web_pid}"; then
+            stop_helper
+            fail_msg "启动失败：Web 后端异常退出。"
+        fi
+        stop_helper
+        fail_msg "启动失败：网关 Socket 未就绪。"
+    fi
+    log_msg "服务已就绪，Web PID=${web_pid}，Helper PID=${helper_pid}。"
+    return 0
+}
+
+stop_app() {
+    log_msg "正在停止服务..."
+    stop_web
+    stop_helper
+    log_msg "服务已停止：仅清理本应用进程、Socket、wg-fn 接口与本应用路由。"
     return 0
 }
 
 case "${1:-}" in
-    start)
-        start_app
-        ;;
-    stop)
-        stop_app
-        ;;
+    start)  start_app ;;
+    stop)   stop_app ;;
     status)
-        if status_app; then
+        if web_alive && helper_alive; then
             exit 0
-        else
-            exit 3
         fi
+        exit 3
         ;;
-    *)
-        exit 1
-        ;;
+    *)      exit 1 ;;
 esac

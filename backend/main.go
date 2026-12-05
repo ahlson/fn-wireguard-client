@@ -19,6 +19,7 @@ func main() {
 	dataDir := flag.String("data-dir", envOr("FNWG_DATA_DIR", filepath.Join(envOr("TRIM_PKGVAR", "./data"))), "应用数据目录")
 	staticDir := flag.String("static-dir", envOr("FNWG_STATIC_DIR", filepath.Join(envOr("TRIM_APPDEST", "."), "ui")), "前端静态目录")
 	prefix := flag.String("prefix", envOr("GATEWAY_PREFIX", "/app/fn-wireguard-client"), "统一网关前缀")
+	helperSocket := flag.String("helper-socket", envOr("FNWG_HELPER_SOCKET", filepath.Join(*dataDir, "helper.sock")), "root Helper 的 Unix Socket 路径")
 	devListen := flag.String("dev-listen", "", "本地开发 TCP 监听地址，仅用于开发")
 	flag.Parse()
 
@@ -30,8 +31,8 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	api := NewAPI(store, logger, *prefix, version, *staticDir, *dataDir)
-	logger.Info("service started", map[string]any{"version": version, "data_dir": *dataDir})
+	api := NewAPI(store, logger, *prefix, version, *staticDir, *dataDir, *helperSocket)
+	logger.Info("service started", map[string]any{"version": version, "data_dir": *dataDir, "helper_available": api.networkOK})
 
 	server := &http.Server{
 		Handler:           api,
@@ -70,8 +71,14 @@ func main() {
 		}
 	}()
 
+	// 开机自动连接 + 连接失败自动恢复（仅在 Helper 可用时生效）。
+	autoCtx, autoCancel := context.WithCancel(context.Background())
+	defer autoCancel()
+	go autoReconnectLoop(autoCtx, api, store, logger, 30*time.Second)
+
 	<-signals
 	logger.Info("service stopping", nil)
+	autoCancel()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	server.Shutdown(ctx)

@@ -1,7 +1,7 @@
 appname               = fn-wireguard-client
 version               = 0.1.0
 display_name          = FN-WireGuard Client
-desc                  = 独立 WireGuard 客户端控制面板。当前版本不启用网络控制，等待官方受支持的能力声明。
+desc                  = 独立 WireGuard 客户端控制面板。以受限 root Helper 管理独立 wg-fn 接口，不干扰现有 Docker 客户端。
 platform              = x86
 source                = thirdparty
 maintainer            = FN-WireGuard Contributors
