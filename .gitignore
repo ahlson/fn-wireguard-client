@@ -1,2 +1,5 @@
 fnpack.exe
 *.fpk
+frontend/node_modules/
+frontend/dist/
+tools/

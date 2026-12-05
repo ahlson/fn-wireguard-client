@@ -1,5 +1,14 @@
 #!/bin/bash
+set -u
 
-### This script is called before the user installs the application.
+DATA_DIR="${TRIM_PKGVAR:-}"
+if [ -n "${DATA_DIR}" ]; then
+    mkdir -p "${DATA_DIR}/logs" "${DATA_DIR}/profiles" 2>/dev/null || {
+        echo "安装失败：无法创建应用数据目录。" > "${TRIM_TEMP_LOGFILE:-/dev/null}" 2>/dev/null || true
+        exit 1
+    }
+    chmod 700 "${DATA_DIR}" "${DATA_DIR}/logs" "${DATA_DIR}/profiles" 2>/dev/null || true
+fi
 
+# 安装阶段不创建任何网络接口，不修改任何路由或系统配置。
 exit 0

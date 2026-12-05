@@ -1,5 +1,9 @@
 #!/bin/bash
+set -u
 
-### This script is called after the user installs the application.
-
+# 安装后只记录提示，不执行网络操作。
+if [ -n "${TRIM_PKGVAR:-}" ]; then
+    mkdir -p "${TRIM_PKGVAR}/logs" 2>/dev/null || true
+    echo "$(date '+%Y-%m-%d %H:%M:%S') - 安装完成：网络控制未启用，等待官方受支持的能力声明。" >> "${TRIM_PKGVAR}/info.log" 2>/dev/null || true
+fi
 exit 0

@@ -1,5 +1,5 @@
 #!/bin/bash
+set -u
 
-### This script is called before the user change environment variables in application setting page.
-
+# 配置变更前不执行网络操作。
 exit 0

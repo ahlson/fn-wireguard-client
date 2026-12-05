@@ -1,5 +1,6 @@
 #!/bin/bash
+set -u
 
-### This script is called after the user uninstalls the application.
-
+# 默认保留用户数据。未收到用户明确删除选择前，不删除 profiles / settings / keys。
+# 本应用从未创建宿主网络接口，因此这里也没有需要清理的接口或路由。
 exit 0

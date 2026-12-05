@@ -1,5 +1,7 @@
 #!/bin/bash
+set -u
 
-### This script is called after the user change environment variables in application setting page.
-
+if [ -n "${TRIM_PKGVAR:-}" ] && [ -d "${TRIM_PKGVAR}" ]; then
+    echo "$(date '+%Y-%m-%d %H:%M:%S') - 配置已更新；网络控制仍未启用。" >> "${TRIM_PKGVAR}/info.log" 2>/dev/null || true
+fi
 exit 0

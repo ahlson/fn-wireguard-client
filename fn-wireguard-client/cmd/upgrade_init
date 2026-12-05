@@ -1,5 +1,13 @@
 #!/bin/bash
+set -u
 
-### This script is called before the user upgrades the application.
+DATA_DIR="${TRIM_PKGVAR:-}"
+BACKUP_DIR="${TRIM_TEMP_UPGRADE_FOLDER:-}"
 
+if [ -n "${DATA_DIR}" ] && [ -d "${DATA_DIR}" ] && [ -n "${BACKUP_DIR}" ] && [ -d "${BACKUP_DIR}" ]; then
+    mkdir -p "${BACKUP_DIR}/fnwg-userdata" 2>/dev/null || true
+    cp -a "${DATA_DIR}/." "${BACKUP_DIR}/fnwg-userdata/" 2>/dev/null || true
+fi
+
+# 升级前不删除用户配置、密钥或日志。
 exit 0

@@ -1,13 +1,14 @@
 {
-    ".url": {
-        "fn-wireguard-client.Application": {
-            "title": "{display_name}",
-            "icon": "images/icon_{0}.png",
-            "type": "url",
-            "protocol": "http",
-            "port": "{port}",
-            "url": "/{url-path}",
-            "allUsers": false
-        }
+  ".url": {
+    "fn-wireguard-client.Application": {
+      "title": "FN-WireGuard Client",
+      "icon": "images/icon_{0}.png",
+      "type": "iframe",
+      "protocol": "",
+      "gatewayPrefix": "/app/fn-wireguard-client",
+      "gatewaySocket": "app.sock",
+      "url": "/app/fn-wireguard-client",
+      "allUsers": false
     }
+  }
 }

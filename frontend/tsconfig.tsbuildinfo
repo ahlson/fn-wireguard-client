@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/api.ts","./src/main.tsx","./src/pageprops.ts","./src/types.ts","./src/pages/dashboard.tsx","./src/pages/diagnostics.tsx","./src/pages/logs.tsx","./src/pages/peers.tsx","./src/pages/profiles.tsx","./src/pages/routes.tsx","./src/pages/settings.tsx"],"version":"5.9.3"}
