@@ -42,14 +42,24 @@
 
 产物：
 
-- `dist/fn-wireguard-client-x86_64.fpk`（2.5 MB）
-- SHA256：`7bff51e751ecbddad30fa4513922ef40b44136a037b8228b1b328429b63ec52a`
+- `dist/fn-wireguard-client-x86_64.fpk`（2.6 MB）
+- SHA256：`7c97828446a1e3762f2e6d486bf773c8addbfdbeee0a6eedb7c3ab5c4cb52b0e`
 
 > `--nosign` 包仅用于本地调试，不能上架。
 
-## 三、真机验证（未执行）
+## 三、真机验证（部分执行）
 
-以下项目**没有在真实 fnOS 设备上验证**，因此本文不声称 FPK 已可用：
+### 3.1 首次安装失败与修复（2026-12-05）
+
+- 环境：用户提供 fnOS 测试虚拟机 `http://192.168.2.242`（仅测试用途），上传 FPK 后安装失败。
+- 现象：控制面板弹窗「无法安装 fn-wireguard-client / 安装失败：无法创建应用数据目录。」
+- 根因：该错误文案来自本应用 `cmd/install_init` 脚本自身。安装前阶段 `TRIM_PKGVAR` 尚未由系统创建，脚本强行 `mkdir -p` 失败后 `exit 1` 中止安装。官方模板在 `install_init` 阶段只做 `exit 0`。
+- 修复：`cmd/install_init` 恢复为无副作用的 `exit 0`；数据目录初始化移到 `cmd/install_callback`（安装文件之后，`TRIM_PKGVAR` 已就绪），并对 mkdir/chmod 使用 `|| true` 容错，目录创建失败不阻断安装。
+- 复验：重新执行 `bash build.sh` 全链路通过；从 FPK 中解出 `cmd/install_init` 与 `cmd/install_callback` 确认已为修复版。**尚需用户在该测试机重新上传安装以确认弹窗消失。**
+
+### 3.2 未执行的真机验证
+
+以下项目**仍没有在真实 fnOS 设备上验证**，因此本文不声称 FPK 已可用：
 
 - 安装 FPK、启动应用、打开控制面板。
 - 统一网关 Header 转发与 Socket 权限（0660 是否足够）。

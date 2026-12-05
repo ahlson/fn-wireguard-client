@@ -1,9 +1,13 @@
 #!/bin/bash
 set -u
 
-# 安装后只记录提示，不执行网络操作。
+### 安装文件之后执行，此时系统已准备好 TRIM_PKGVAR 运行时数据目录。
+### 在这里初始化应用自身的子目录（logs / profiles），并统一用 || true 容错，
+### 目录创建失败不应阻断安装；真正的健壮性检查放在 main start 阶段。
+
 if [ -n "${TRIM_PKGVAR:-}" ]; then
-    mkdir -p "${TRIM_PKGVAR}/logs" 2>/dev/null || true
+    mkdir -p "${TRIM_PKGVAR}/logs" "${TRIM_PKGVAR}/profiles" 2>/dev/null || true
+    chmod 700 "${TRIM_PKGVAR}" "${TRIM_PKGVAR}/logs" "${TRIM_PKGVAR}/profiles" 2>/dev/null || true
     echo "$(date '+%Y-%m-%d %H:%M:%S') - 安装完成：网络控制未启用，等待官方受支持的能力声明。" >> "${TRIM_PKGVAR}/info.log" 2>/dev/null || true
 fi
 exit 0
