@@ -157,3 +157,32 @@
 **网络控制功能通过真机端到端验证**：导入配置 → 创建 wg-fn → 连接 → 真实握手 → 真实收发流量 → 隧道 ping 可达 → 断开精确清理，全部成立；且不触碰 Docker 网络、默认网关与现有 WireGuard 客户端。此前"网络控制不可用"的限制已解除（详见 permissions.md 第八节）。
 
 限制：本包为 `--nosign` 调试包，使用 `run-as=root`，按官方 FAQ 不能上架应用中心；上架需官方受控能力声明 + 签名证书。
+
+## 六、重装后 "Web 后端异常退出" 修复（2026-12-05）
+
+### 6.1 现象与根因
+
+用户反馈 fnOS 应用详情页弹窗"无法启用 fn-wireguard-client：启动失败：Web 后端异常退出"。`info.log` 显示：
+
+```
+panic: open /vol1/@appdata/fn-wireguard-client/logs/app.log: permission denied
+```
+
+根因：fnOS 安装/升级会把 `TRIM_PKGVAR`（`/vol1/@appdata/fn-wireguard-client`）重置为 `root:root 0700`，而 Web 后端以降权用户 `fnwg_client`（uid 999 / gid 901 AppUsers）运行，无法进入目录写日志。`cmd/main` 原先只 `mkdir` 未修正属主；此前 15:58 能启动是手工改过权限，重装后被打回原形。另有次要问题：SSH 会话 PATH 缺 `/usr/sbin`，`command -v runuser` 找不到而 fallback 到需密码的 `su`。
+
+### 6.2 修复
+
+1. `cmd/main` 启动 Web 前新增 `chown -R <RUN_USER>:<gid> ${DATA_DIR}` + `chmod -R u+rwX`，确保降权用户可读写日志、配置与数据。
+2. `runuser` 查找增加 `/usr/sbin/runuser`、`/sbin/runuser` 绝对路径回退。
+3. 后端 `NewLogger` 在日志目录不可写时降级到 stderr（由生命周期脚本重定向到 info.log），不再因权限问题 panic；同步更新测试调用点。
+
+### 6.3 真机复验（模拟重装 root:root 700 状态）
+
+- 手工将 `TRIM_PKGVAR` 全树重置为 root:root 700 后，以 root 执行修复后 `cmd/main start`：**`START_EXIT=0`**。
+- 启动后目录属主变为 `fnwg_client:AppUsers 700`，`app.log` 可正常追加。
+- Helper（root）与 Web（runuser 降权）双进程均存活；`app.sock` = `fnwg_client:AppUsers 660`，`helper.sock` = `root:AppUsers 660`。
+- 网关身份 API：`GET /api/v1/system` 返回 `network_control.available=true, mode=root-helper`；`GET /api/v1/status`、`GET /api/v1/profiles` 均正常返回真实数据。
+
+最终包 SHA256：`5eb9abfdc8bd76b8fb56dc9ad23620b68bead3357027f3b724929fa075c2275a`，已上传测试机 `/tmp/fn-wireguard-client-v0.4.fpk`。
+
+结论：重装/升级导致的权限重置问题已修复；仍需用户在 fnOS 界面**卸载后重新安装此包**，因为 fnOS 会把旧包脚本缓存到内部位置。

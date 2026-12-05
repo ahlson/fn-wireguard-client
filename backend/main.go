@@ -27,10 +27,7 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	logger, err := NewLogger(filepath.Join(*dataDir, "logs"))
-	if err != nil {
-		panic(err)
-	}
+	logger := NewLogger(filepath.Join(*dataDir, "logs"))
 	api := NewAPI(store, logger, *prefix, version, *staticDir, *dataDir, *helperSocket)
 	logger.Info("service started", map[string]any{"version": version, "data_dir": *dataDir, "helper_available": api.networkOK})
 

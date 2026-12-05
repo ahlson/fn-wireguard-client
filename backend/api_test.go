@@ -44,10 +44,7 @@ func newTestAPI(t *testing.T) (*API, *Store, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	logger, err := NewLogger(filepath.Join(dir, "logs"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	logger := NewLogger(filepath.Join(dir, "logs"))
 	t.Cleanup(func() { logger.Close() })
 	// 传一个不存在的 helper socket，测试环境预期 Helper 不可用（networkOK=false）。
 	api := NewAPI(store, logger, "/app/fn-wireguard-client", "test", staticDir, dataDir, filepath.Join(dir, "nonexistent-helper.sock"))

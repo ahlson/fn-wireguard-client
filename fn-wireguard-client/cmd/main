@@ -102,6 +102,17 @@ start_app() {
     local app_gid
     app_gid="$(id -g "${RUN_USER}" 2>/dev/null || echo '')"
 
+    # fnOS 安装/升级会把 PKGVAR 重置为 root:root 0700，而 Web 后端以
+    # RUN_USER 降权运行，必须能读写 logs/、profiles/ 与 settings.json。
+    # 本脚本以 root 执行，这里统一修正属主；root Helper 不受影响。
+    local app_uid
+    app_uid="$(id -u "${RUN_USER}" 2>/dev/null || echo '')"
+    if [ -z "${app_uid}" ] || [ -z "${app_gid}" ]; then
+        fail_msg "启动失败：无法获取应用用户 ${RUN_USER} 的 UID/GID。"
+    fi
+    chown -R "${app_uid}:${app_gid}" "${DATA_DIR}" 2>/dev/null || true
+    chmod -R u+rwX "${DATA_DIR}" 2>/dev/null || true
+
     # 1. 启动 root Helper（只监听受限 Socket）。
     rm -f "${HELPER_SOCKET}"
     log_msg "正在启动 root Helper..."
@@ -123,8 +134,12 @@ start_app() {
     # 2. 以非特权包用户启动 Web 后端（官方文档 runuser 降权模式）。
     rm -f "${GATEWAY_SOCKET}"
     log_msg "正在启动 Web 后端（用户 ${RUN_USER}）..."
-    if command -v runuser >/dev/null 2>&1; then
-        runuser -u "${RUN_USER}" -- "${WEB_BIN}" \
+    local runuser_bin
+    runuser_bin="$(command -v runuser 2>/dev/null || true)"
+    [ -x "${runuser_bin}" ] || runuser_bin="/usr/sbin/runuser"
+    [ -x "${runuser_bin}" ] || runuser_bin="/sbin/runuser"
+    if [ -x "${runuser_bin}" ]; then
+        "${runuser_bin}" -u "${RUN_USER}" -- "${WEB_BIN}" \
             -socket "${GATEWAY_SOCKET}" \
             -data-dir "${DATA_DIR}" \
             -static-dir "${STATIC_DIR}" \
