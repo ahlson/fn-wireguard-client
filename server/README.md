@@ -1,6 +1,6 @@
-# FN-WireGuard Server
+# WireGuard服务端
 
-在飞牛 fnOS 上运行的 WireGuard 服务端，通过中文网页面板管理客户端。是 [FN-WireGuard Client](../README.md) 的配套服务端，也可独立使用。
+在飞牛 fnOS 上运行的 WireGuard 服务端，通过中文网页面板管理客户端。是 [WireGuard客户端](../README.md) 的配套服务端，也可独立使用。
 
 > 开源地址：https://github.com/ahlson/fn-wireguard-client
 
@@ -63,7 +63,7 @@
 - **前端**：`frontend/`，React + TypeScript + Vite 中文面板。
 - **FPK 项目**：`fn-wireguard-server/`，含 manifest、权限配置、生命周期脚本。
 
-双进程架构与 FN-WireGuard Client 一致：root 生命周期脚本 + runuser 降权 Web + root 受限 Helper。
+双进程架构与 WireGuard客户端 一致：root 生命周期脚本 + runuser 降权 Web + root 受限 Helper。
 
 ## 构建
 

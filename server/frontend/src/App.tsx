@@ -47,7 +47,7 @@ export default function App() {
         <div className="brand">
           <div className="brand-mark">GW</div>
           <div>
-            <div className="brand-name">FN-WireGuard Server</div>
+            <div className="brand-name">WireGuard服务端</div>
             <div className="brand-sub">飞牛 NAS · VPN 服务端</div>
           </div>
         </div>

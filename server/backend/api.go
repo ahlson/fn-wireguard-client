@@ -16,7 +16,7 @@ import (
 	"golang.zx2c4.com/wireguard/wgctrl/wgtypes"
 )
 
-const version = "0.1.0"
+const version = "0.2.0"
 
 type API struct {
 	store       *Store

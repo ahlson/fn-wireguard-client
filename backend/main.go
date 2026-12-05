@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-const version = "0.1.0"
+const version = "0.2.0"
 
 func main() {
 	socket := flag.String("socket", envOr("FNWG_SOCKET", filepath.Join(envOr("TRIM_APPDEST", "."), "app.sock")), "Unix Socket 路径")

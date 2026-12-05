@@ -1,7 +1,7 @@
 appname               = fn-wireguard-client
-version               = 0.1.0
-display_name          = FN-WireGuard Client
-desc                  = FN-WireGuard Client 是运行在飞牛 fnOS 上的 WireGuard 客户端。通过中文面板导入标准配置、一键连接加密隧道，实时查看握手状态与收发流量；支持分流路由（不改动系统默认网关）、开机自动连接与掉线自动重连。开源地址：https://github.com/ahlson/fn-wireguard-client
+version               = 0.2.0
+display_name          = WireGuard客户端
+desc                  = WireGuard客户端是运行在飞牛 fnOS 上的 WireGuard 客户端。通过中文面板导入标准配置、一键连接加密隧道，实时查看握手状态与收发流量；支持分流路由（不改动系统默认网关）、开机自动连接与掉线自动重连。开源地址：https://github.com/ahlson/fn-wireguard-client
 platform              = x86
 source                = thirdparty
 maintainer            = ahlson

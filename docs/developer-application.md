@@ -4,11 +4,11 @@
 
 ## 应用名称
 
-FN-WireGuard Client（飞牛 WireGuard 客户端）
+WireGuard客户端（飞牛 WireGuard 客户端）
 
 ## 应用功能
 
-FN-WireGuard Client 是一款运行在飞牛 fnOS 上的 WireGuard 客户端工具，让 NAS 用户通过网页面板即可管理加密隧道，无需命令行操作。
+WireGuard客户端 是一款运行在飞牛 fnOS 上的 WireGuard 客户端工具，让 NAS 用户通过网页面板即可管理加密隧道，无需命令行操作。
 
 - **配置导入与管理**：粘贴标准 WireGuard `.conf` 配置即可导入，支持多套配置切换；私钥仅保存在应用内部，不在页面显示，也不写入日志。
 - **一键连接与状态查看**：点击即可连接或断开隧道，实时查看连接状态、最新握手时间、收发流量、服务端地址等信息。

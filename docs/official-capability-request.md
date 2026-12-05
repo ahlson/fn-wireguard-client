@@ -9,7 +9,7 @@
 
 ## 1. 申请目标
 
-为 `FN-WireGuard Client`（appname 拟为 `fn-wireguard-client`）取得一种**官方支持、可审核、最小权限**的方式，使原生 FPK 应用能够在飞牛 fnOS x86_64 宿主机上管理**一个专属的 WireGuard 客户端接口**，默认接口名 `wg-fn`。
+为 `WireGuard客户端`（appname 拟为 `fn-wireguard-client`）取得一种**官方支持、可审核、最小权限**的方式，使原生 FPK 应用能够在飞牛 fnOS x86_64 宿主机上管理**一个专属的 WireGuard 客户端接口**，默认接口名 `wg-fn`。
 
 明确排除：
 
@@ -112,9 +112,9 @@
 ## 6. 可直接粘贴的申请正文（草稿）
 
 ```text
-标题：申请 FPK 受限网络能力声明，用于原生 WireGuard 客户端（FN-WireGuard Client）
+标题：申请 FPK 受限网络能力声明，用于原生 WireGuard 客户端（WireGuard客户端）
 
-您好。我们正在开发一款原生 fnOS FPK 应用 FN-WireGuard Client，目标是让用户在浏览器控制面板中导入自己的 WireGuard .conf，由应用独立创建宿主机客户端接口 wg-fn，进行分流路由连接与状态查看。应用不会管理用户已有的 linuxserver/wireguard Docker 容器，不会读取其密钥或配置，不会修改默认网关，也不会提供 Shell 执行能力。
+您好。我们正在开发一款原生 fnOS FPK 应用 WireGuard客户端，目标是让用户在浏览器控制面板中导入自己的 WireGuard .conf，由应用独立创建宿主机客户端接口 wg-fn，进行分流路由连接与状态查看。应用不会管理用户已有的 linuxserver/wireguard Docker 容器，不会读取其密钥或配置，不会修改默认网关，也不会提供 Shell 执行能力。
 
 根据当前开发者文档，config/privilege 仅支持 run-as=package/root、username、groupname、join-groups；config/resource 仅支持 data-share、usr-local-linker、docker-project。文档没有提供 CAP_NET_ADMIN、特权 Helper 或 TUN 设备的声明方式；FAQ 也明确长期以 root 运行的 Web 服务不能上架。因此我们暂停了网络控制功能开发，没有采用任何未经验证的提权方式。
 

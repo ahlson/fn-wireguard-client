@@ -1,4 +1,4 @@
-# FN-WireGuard Client
+# WireGuard客户端
 
 在飞牛 fnOS 上用中文面板管理 WireGuard 加密隧道：导入配置、一键连接、实时查看状态，支持分流路由、开机自动连接与掉线自动重连。
 

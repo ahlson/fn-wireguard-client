@@ -1,7 +1,7 @@
 #!/bin/bash
 set -u
 
-# 双进程架构（与 FN-WireGuard Client 一致）：
+# 双进程架构（与 WireGuard客户端一致）：
 #   - Helper（root）：只监听受限 Unix Socket，管理 wg-srv 接口与 NAT
 #   - Web 后端（非特权包用户）：处理网关请求，通过 Socket 调用 Helper
 # 本脚本以 root 运行（privilege run-as=root），用 runuser 降权启动 Web。

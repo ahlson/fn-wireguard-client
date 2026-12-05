@@ -56,7 +56,7 @@ export default function App() {
         <div className="brand">
           <div className="brand-mark">WG</div>
           <div>
-            <div className="brand-name">FN-WireGuard</div>
+            <div className="brand-name">WireGuard客户端</div>
             <div className="brand-sub">安全上网控制面板</div>
           </div>
         </div>
@@ -75,7 +75,7 @@ export default function App() {
       <main className="main">
         <div className="topbar">
           <div>
-            <h1>FN-WireGuard Client</h1>
+            <h1>WireGuard客户端</h1>
             <p className="subtitle">在飞牛 NAS 上轻松管理 WireGuard 加密隧道</p>
           </div>
           <div className="row">

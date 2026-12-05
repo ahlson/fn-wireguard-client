@@ -1,4 +1,4 @@
-# FN-WireGuard Client — fnOS 官方权限调查报告
+# WireGuard客户端 — fnOS 官方权限调查报告
 
 > 调查日期：2026-12-05
 > 调查范围：飞牛应用开放平台官方开发者文档（机器可读全文 `llms-full.txt`，抓取时间 2026-12-05）

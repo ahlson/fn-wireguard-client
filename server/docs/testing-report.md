@@ -1,4 +1,4 @@
-# FN-WireGuard Server 测试报告
+# WireGuard服务端 测试报告
 
 日期：2026-12-05
 环境：构建机 Windows / Git Bash（Node 22、Go 1.23.12、fnpack 1.3.4）；真机 fnOS x86_64（内核 6.18.18.c1274-trim）。
