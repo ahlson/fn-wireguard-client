@@ -19,3 +19,9 @@ FN-WireGuard Client 是一款运行在飞牛 fnOS 上的 WireGuard 客户端工�
 ## 一句话简介
 
 在飞牛 NAS 上用中文面板管理 WireGuard 加密隧道：导入配置、一键连接、实时查看状态，支持分流路由与自动重连。
+
+## 开发者与开源信息
+
+- 开发者：ahlson
+- 开源地址：https://github.com/ahlson/fn-wireguard-client
+- 来源：社区开源项目，用户可自行查看源码、提交 Issue 与参与改进。
