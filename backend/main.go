@@ -18,7 +18,7 @@ func main() {
 	socket := flag.String("socket", envOr("FNWG_SOCKET", filepath.Join(envOr("TRIM_APPDEST", "."), "app.sock")), "Unix Socket 路径")
 	dataDir := flag.String("data-dir", envOr("FNWG_DATA_DIR", filepath.Join(envOr("TRIM_PKGVAR", "./data"))), "应用数据目录")
 	staticDir := flag.String("static-dir", envOr("FNWG_STATIC_DIR", filepath.Join(envOr("TRIM_APPDEST", "."), "ui")), "前端静态目录")
-	prefix := flag.String("prefix", envOr("GATEWAY_PREFIX", "/app/com.ahlson.wireguard.client"), "统一网关前缀")
+	prefix := flag.String("prefix", envOr("GATEWAY_PREFIX", "/app/fn-wireguard-client"), "统一网关前缀")
 	helperSocket := flag.String("helper-socket", envOr("FNWG_HELPER_SOCKET", filepath.Join(*dataDir, "helper.sock")), "root Helper 的 Unix Socket 路径")
 	devListen := flag.String("dev-listen", "", "本地开发 TCP 监听地址，仅用于开发")
 	flag.Parse()

@@ -58,7 +58,7 @@ cd "${PKG}"
 
 echo "[9/10] 复制到目标产物名并生成 SHA256"
 mkdir -p "${DIST}"
-cp -f "${PKG}/com.ahlson.wireguard.client.fpk" "${DIST}/fn-wireguard-client-x86_64.fpk"
+cp -f "${PKG}/fn-wireguard-client.fpk" "${DIST}/fn-wireguard-client-x86_64.fpk"
 cd "${DIST}"
 sha256sum fn-wireguard-client-x86_64.fpk > fn-wireguard-client-x86_64.fpk.sha256
 

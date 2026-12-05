@@ -1,13 +1,13 @@
 {
   ".url": {
-    "com.ahlson.wireguard.client.App": {
+    "fn-wireguard-client.Application": {
       "title": "WireGuard客户端",
       "icon": "images/icon_{0}.png",
       "type": "iframe",
       "protocol": "",
-      "gatewayPrefix": "/app/com.ahlson.wireguard.client",
+      "gatewayPrefix": "/app/fn-wireguard-client",
       "gatewaySocket": "app.sock",
-      "url": "/app/com.ahlson.wireguard.client",
+      "url": "/app/fn-wireguard-client",
       "allUsers": false
     }
   }

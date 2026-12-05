@@ -9,7 +9,7 @@
 
 ## 1. 申请目标
 
-为 `WireGuard客户端`（appname 为 `com.ahlson.wireguard.client`）取得一种**官方支持、可审核、最小权限**的方式，使原生 FPK 应用能够在飞牛 fnOS x86_64 宿主机上管理**一个专属的 WireGuard 客户端接口**，默认接口名 `wg-fn`。
+为 `WireGuard客户端`（appname 为 `fn-wireguard-client`）取得一种**官方支持、可审核、最小权限**的方式，使原生 FPK 应用能够在飞牛 fnOS x86_64 宿主机上管理**一个专属的 WireGuard 客户端接口**，默认接口名 `wg-fn`。
 
 明确排除：
 

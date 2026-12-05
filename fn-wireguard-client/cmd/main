@@ -17,7 +17,7 @@ WEB_BIN="${APP_DIR}/server/fnwg-server"
 HELPER_BIN="${APP_DIR}/server/fnwg-helper"
 LOG_FILE="${DATA_DIR}/info.log"
 STATIC_DIR="${APP_DIR}/ui"
-PREFIX="/app/com.ahlson.wireguard.client"
+PREFIX="/app/fn-wireguard-client"
 
 log_msg() {
     mkdir -p "${DATA_DIR}" 2>/dev/null || true
