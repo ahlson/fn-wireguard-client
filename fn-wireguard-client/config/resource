@@ -1,0 +1,12 @@
+{
+  "data-share": {
+    "shares": [
+      {
+        "name": "fn-wireguard-client"
+      },
+      {
+        "name": "fn-wireguard-client/data"
+      }
+    ]
+  }
+}
