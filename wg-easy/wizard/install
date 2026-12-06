@@ -40,6 +40,18 @@
         ]
       },
       {
+        "type": "text",
+        "field": "wizard_admin_username",
+        "label": "Web 管理用户名",
+        "initValue": "admin",
+        "rules": [
+          {
+            "required": true,
+            "message": "请设置 Web 管理用户名"
+          }
+        ]
+      },
+      {
         "type": "password",
         "field": "wizard_admin_password",
         "label": "Web 管理密码",
@@ -50,14 +62,14 @@
             "message": "请设置 Web 管理密码"
           },
           {
-            "min": 8,
-            "message": "密码至少 8 位"
+            "min": 12,
+            "message": "密码至少 12 位（wg-easy 要求）"
           }
         ]
       },
       {
         "type": "tips",
-        "helpText": "管理账号默认为 admin。安装完成后请妥善保存密码；如需修改公网地址或密码，可在应用设置中调整。"
+        "helpText": "请记住这里填写的用户名和密码，安装完成后用它登录面板。如需修改，可在应用设置中调整；用户名变更需重新安装才会生效。"
       }
     ]
   }

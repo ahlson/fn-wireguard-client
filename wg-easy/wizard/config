@@ -40,6 +40,18 @@
         ]
       },
       {
+        "type": "text",
+        "field": "wizard_admin_username",
+        "label": "Web 管理用户名",
+        "initValue": "admin",
+        "rules": [
+          {
+            "required": true,
+            "message": "请设置 Web 管理用户名"
+          }
+        ]
+      },
+      {
         "type": "password",
         "field": "wizard_admin_password",
         "label": "Web 管理密码",
@@ -50,8 +62,8 @@
             "message": "请设置 Web 管理密码"
           },
           {
-            "min": 8,
-            "message": "密码至少 8 位"
+            "min": 12,
+            "message": "密码至少 12 位（wg-easy 要求）"
           }
         ]
       }

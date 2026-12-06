@@ -1,5 +1,5 @@
 appname               = com.ahlson.wg-easy
-version               = 1.0.0
+version               = 1.0.1
 display_name          = WireGuard服务端
 desc                  = 基于开源项目 wg-easy（AGPL-3.0）封装的 WireGuard 服务端，提供中文 Web 管理面板，一键创建/删除客户端、二维码、流量统计与在线状态。开源出处：https://github.com/wg-easy/wg-easy
 source                = thirdparty

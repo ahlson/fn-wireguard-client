@@ -4,13 +4,16 @@
 
 ## 安装
 
-1. 下载 `wg-easy-1.0.0-x86_64.fpk`（已用开发者证书签名；包内注册包名为 `com.ahlson.wg-easy`）。
+1. 下载 `wg-easy-1.0.1-x86_64.fpk`（已用开发者证书签名；包内注册包名为 `com.ahlson.wg-easy`）。
 2. 在飞牛 fnOS 应用中心选择「手动安装」上传。
 3. 安装向导填写：
    - **公网地址**：客户端连接用的 IP 或域名；仅局域网使用可填本机局域网 IP。
    - **WireGuard UDP 端口**：默认 `51820`。
-   - **Web 管理密码**：至少 8 位，管理账号固定为 `admin`。
-4. 安装完成后从桌面入口打开面板，用 `admin` + 设置的密码登录。
+   - **Web 管理用户名**：默认 `admin`，可自行修改。
+   - **Web 管理密码**：**至少 12 位**。wg-easy 登录接口强制要求密码 ≥12 位；向导已做同样校验，低于 12 位会在安装前被拦截。
+4. 安装完成后从桌面入口打开面板，用向导中填写的用户名和密码登录。
+
+> 若已安装旧版本并用少于 12 位的密码初始化过，登录会提示 `Invalid username or password`。解决：卸载应用后**清空应用数据目录**（`${TRIM_PKGVAR}/wireguard`）再重装，用 ≥12 位密码初始化。仅修改向导密码而不清数据目录无效，因为 wg-easy 只在首次启动时建号。
 
 > 需要在路由器/防火墙放行所填的 UDP 端口，否则客户端无法握手。
 
@@ -38,16 +41,22 @@ WireGuard 的配置与密钥保存在应用数据目录 `${TRIM_PKGVAR}/wireguar
 - 容器需要 `NET_ADMIN` 与 `SYS_MODULE` 能力，并挂载 `/lib/modules`（只读）以加载 WireGuard 内核模块。
 - 仅启用 IPv4（`DISABLE_IPV6=true`），避免部分 NAS 环境 IPv6 不可用导致启动失败。
 - Web 面板通过 HTTP 访问，已设置 `INSECURE=true` 以允许 Cookie；如需公网访问，建议配合反向代理与 HTTPS。
+- 手机端适配：入口声明了 `feature.app`，允许横竖屏自适应（`pageOrientation=auto`）并保留「请求桌面模式」切换，适配飞牛 App 的 WebUI 容器。
 - 本项目为第三方开源项目的封装，源代码与版权归 wg-easy 作者所有（AGPL-3.0）。
 
 ## 构建
 
 ```bash
 cd wg-easy
-bash build.sh        # 使用开发者证书签名，输出到 ../dist/wg-easy-1.0.0-x86_64.fpk 并生成 SHA256
+bash build.sh        # 使用开发者证书签名，输出到 ../dist/wg-easy-1.0.1-x86_64.fpk 并生成 SHA256
 ```
 
 签名证书：`C:/Users/admin/fnos-dev/developer.key` + `developer.crt`（与客户端发布包同一套）。包内注册包名为 `com.ahlson.wg-easy`，文件名按「名称-版本-架构」格式命名。
 
-产物：`dist/wg-easy-1.0.0-x86_64.fpk` 及同名 `.sha256`。
-SHA256：`20626628c9c0cdddcb32e478ee9c0143885e4886ca8f85ac33394556725f521a`
+产物：`dist/wg-easy-1.0.1-x86_64.fpk` 及同名 `.sha256`。
+SHA256：`fb879d3d5cdb81483a0cdac3e01506a6083eaeedfe01cbb23a30292b3ba2f526`
+
+## 更新记录
+
+- **1.0.1**：安装/配置向导增加「Web 管理用户名」自定义字段；密码规则改为至少 12 位，与 wg-easy 登录要求一致，避免短密码导致无法登录；入口增加手机端 WebUI 容器适配。
+- **1.0.0**：首版本。

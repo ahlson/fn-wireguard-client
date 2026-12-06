@@ -12,7 +12,7 @@ services:
       DISABLE_IPV6: "true"
       WG_PORT: "${wizard_wg_port:-51820}"
       INIT_ENABLED: "true"
-      INIT_USERNAME: "admin"
+      INIT_USERNAME: "${wizard_admin_username:-admin}"
       INIT_PASSWORD: "${wizard_admin_password:-}"
       INIT_HOST: "${wizard_wg_host:-}"
       INIT_PORT: "${wizard_wg_port:-51820}"

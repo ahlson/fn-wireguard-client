@@ -7,11 +7,11 @@ FNPACK="${ROOT}/fnpack.exe"
 DIST="${ROOT}/dist"
 
 SIGNED_FPK="${PKG_DIR}/com.ahlson.wg-easy.fpk"
-OUTPUT_NAME="wg-easy-1.0.0-x86_64.fpk"
+OUTPUT_NAME="wg-easy-1.0.1-x86_64.fpk"
 
 echo "[1/4] 校验 manifest 与 JSON"
 grep -Eq '^appname[[:space:]]*=[[:space:]]*com\.ahlson\.wg-easy' "${PKG_DIR}/manifest"
-grep -Eq '^version[[:space:]]*=[[:space:]]*1\.0\.0' "${PKG_DIR}/manifest"
+grep -Eq '^version[[:space:]]*=[[:space:]]*1\.0\.1' "${PKG_DIR}/manifest"
 python3 - <<'PY'
 import json
 base = r"D:/ahlson/fn-wireguard/wg-easy"
