@@ -1,0 +1,45 @@
+services:
+  wg-easy:
+    image: ghcr.io/wg-easy/wg-easy:15
+    container_name: fn-wg-easy
+    restart: unless-stopped
+
+    environment:
+      TZ: "${TRIM_SYS_TIMEZONE:-Asia/Shanghai}"
+      PORT: "51821"
+      HOST: "0.0.0.0"
+      INSECURE: "true"
+      DISABLE_IPV6: "true"
+      WG_PORT: "${wizard_wg_port:-51820}"
+      INIT_ENABLED: "true"
+      INIT_USERNAME: "admin"
+      INIT_PASSWORD: "${wizard_admin_password:-}"
+      INIT_HOST: "${wizard_wg_host:-}"
+      INIT_PORT: "${wizard_wg_port:-51820}"
+
+    volumes:
+      - "${TRIM_PKGVAR}/wireguard:/etc/wireguard"
+      - "/lib/modules:/lib/modules:ro"
+
+    ports:
+      - "${TRIM_SERVICE_PORT:-51821}:51821/tcp"
+      - "${wizard_wg_port:-51820}:${wizard_wg_port:-51820}/udp"
+
+    cap_add:
+      - NET_ADMIN
+      - SYS_MODULE
+
+    sysctls:
+      - net.ipv4.ip_forward=1
+      - net.ipv4.conf.all.src_valid_mark=1
+
+    networks:
+      - wg
+
+networks:
+  wg:
+    driver: bridge
+    ipam:
+      driver: default
+      config:
+        - subnet: 10.42.42.0/24

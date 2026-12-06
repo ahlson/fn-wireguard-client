@@ -1,0 +1,13 @@
+{
+  ".url": {
+    "com.ahlson.wg-easy.App": {
+      "title": "WireGuard服务端",
+      "icon": "images/icon_{0}.png",
+      "type": "iframe",
+      "protocol": "http",
+      "port": "51821",
+      "url": "/",
+      "allUsers": true
+    }
+  }
+}

@@ -4,7 +4,7 @@
 
 **开源地址**：https://github.com/ahlson/fn-wireguard-client · 欢迎 Issue 反馈与 Star 支持。
 
-> 需要一台已开启 WireGuard 的服务端并拿到标准 `.conf` 配置才能连接；本应用本身不提供服务端，推荐使用 [wg-easy](https://github.com/wg-easy/wg-easy) 等现成方案快速搭建。
+> 需要一台已开启 WireGuard 的服务端并拿到标准 `.conf` 配置才能连接；本应用本身不提供服务端。仓库内的 [`wg-easy/`](wg-easy/) 目录提供基于 wg-easy 的飞牛 Docker 服务端应用。
 
 ## 主要功能
 
@@ -94,6 +94,10 @@ cd backend && ../tools/go/bin/go test ./...
 │   ├── cmd/main                 双进程启动（root Helper + 降权 Web）
 │   ├── config/privilege         run-as=root
 │   └── manifest / wizard / 图标
+├── wg-easy/                     wg-easy 服务端 Docker 应用（FPK v1.0.0）
+│   ├── app/docker/              docker-compose.yaml（wg-easy:15）
+│   ├── wizard/                  安装/配置向导：公网地址、UDP 端口、管理密码
+│   └── manifest                 包名 com.ahlson.wg-easy，面板端口 51821
 ├── docs/                        权限说明、安装、排障、安全、测试报告、配置说明
 ├── build.sh / Makefile          构建入口
 └── dist/                        最终产物

@@ -1,0 +1,15 @@
+appname               = com.ahlson.wg-easy
+version               = 1.0.0
+display_name          = WireGuard服务端
+desc                  = 基于开源 wg-easy 的 WireGuard 服务端。提供中文 Web 管理面板，一键创建/删除客户端、二维码、流量统计与在线状态。项目地址：https://github.com/wg-easy/wg-easy
+source                = thirdparty
+platform              = all
+maintainer            = ahlson
+distributor           = ahlson
+maintainer_url        = https://github.com/ahlson
+distributor_url       = https://github.com/ahlson
+desktop_uidir         = ui
+desktop_applaunchname = com.ahlson.wg-easy.App
+service_port          = 51821
+checkport             = true
+ctl_stop              = true

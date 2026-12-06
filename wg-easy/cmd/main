@@ -1,0 +1,30 @@
+#!/bin/bash
+
+CONTAINER_NAME="fn-wg-easy"
+
+is_running() {
+    command -v docker >/dev/null 2>&1 || return 1
+    state=$(docker inspect -f '{{.State.Status}}' "$CONTAINER_NAME" 2>/dev/null) || return 1
+    [ "$state" = "running" ]
+}
+
+case "$1" in
+start)
+    # Docker 项目由应用中心根据 config/resource 自动启动
+    exit 0
+    ;;
+stop)
+    # Docker 项目由应用中心根据 config/resource 自动停止
+    exit 0
+    ;;
+status)
+    if is_running; then
+        exit 0
+    fi
+    exit 3
+    ;;
+*)
+    echo "Unknown command: $1" > "$TRIM_TEMP_LOGFILE"
+    exit 1
+    ;;
+esac

@@ -1,0 +1,60 @@
+[
+  {
+    "stepTitle": "WireGuard 服务端配置",
+    "items": [
+      {
+        "type": "tips",
+        "helpText": "修改公网地址后，已生成客户端配置中的 Endpoint 不会自动更新，需要重新下载客户端配置。修改设置后应用会重启。"
+      },
+      {
+        "type": "text",
+        "field": "wizard_wg_host",
+        "label": "公网地址（IP 或域名）",
+        "initValue": "",
+        "rules": [
+          {
+            "required": true,
+            "message": "请填写公网 IP 或域名"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "field": "wizard_wg_port",
+        "label": "WireGuard UDP 端口",
+        "initValue": "51820",
+        "rules": [
+          {
+            "required": true,
+            "message": "请填写 UDP 端口"
+          },
+          {
+            "pattern": "^[0-9]+$",
+            "message": "端口只能包含数字"
+          },
+          {
+            "min": 1,
+            "max": 65535,
+            "message": "端口范围为 1-65535"
+          }
+        ]
+      },
+      {
+        "type": "password",
+        "field": "wizard_admin_password",
+        "label": "Web 管理密码",
+        "initValue": "",
+        "rules": [
+          {
+            "required": true,
+            "message": "请设置 Web 管理密码"
+          },
+          {
+            "min": 8,
+            "message": "密码至少 8 位"
+          }
+        ]
+      }
+    ]
+  }
+]
