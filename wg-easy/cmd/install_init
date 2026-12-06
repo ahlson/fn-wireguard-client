@@ -2,4 +2,53 @@
 
 ### This script is called before the user installs the application.
 
+LOG="${TRIM_TEMP_LOGFILE:-/dev/null}"
+IMAGE="ghcr.io/wg-easy/wg-easy:15"
+
+# 目标：避免 Docker 项目启动时在后台静默拉取镜像，网络慢/超时会长时间卡住。
+# 这里在首次启动前预检；受限于应用用户权限，docker 不可用时跳过，不阻塞安装，
+# 由系统按原流程启动容器（届时若拉取失败，用户可手动导入离线镜像）。
+
+if ! command -v docker >/dev/null 2>&1; then
+    echo "提示：当前环境未找到 docker 命令，跳过镜像预检。" >> "$LOG"
+    exit 0
+fi
+
+# 权限探测：无权限访问 docker daemon 时不阻塞安装
+if ! docker info >/dev/null 2>&1; then
+    echo "提示：当前应用用户无权访问 Docker，跳过镜像预检。" >> "$LOG"
+    exit 0
+fi
+
+# 本地已有镜像则直接返回
+if docker image inspect "$IMAGE" >/dev/null 2>&1; then
+    echo "镜像已存在：$IMAGE" >> "$LOG"
+    exit 0
+fi
+
+echo "正在预拉取镜像 $IMAGE（最长等待 10 分钟）…" >> "$LOG"
+
+if command -v timeout >/dev/null 2>&1; then
+    timeout 600 docker pull "$IMAGE" >> "$LOG" 2>&1
+    rc=$?
+else
+    docker pull "$IMAGE" >> "$LOG" 2>&1
+    rc=$?
+fi
+
+if [ "$rc" -eq 0 ]; then
+    echo "镜像拉取成功：$IMAGE" >> "$LOG"
+    exit 0
+fi
+
+# 超时或失败：明确提示，但仍返回 0 不阻塞安装（系统会再尝试）。
+# 真正能避免卡住的方式是让用户先离线导入镜像；此处把方法写进日志。
+{
+    echo ""
+    echo "警告：预拉取镜像 $IMAGE 失败或超时。"
+    echo "若安装后续长时间卡住，请先在设备上导入离线镜像："
+    echo "  docker load -i wg-easy-15-linux-amd64-docker-image.tar"
+    echo "然后重新安装本应用。"
+} >> "$LOG"
+
 exit 0

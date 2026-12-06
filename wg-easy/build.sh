@@ -7,15 +7,15 @@ FNPACK="${ROOT}/fnpack.exe"
 DIST="${ROOT}/dist"
 
 SIGNED_FPK="${PKG_DIR}/com.ahlson.wg-easy.fpk"
-OUTPUT_NAME="wg-easy-1.0.1-x86_64.fpk"
+OUTPUT_NAME="wg-easy-1.0.2-x86_64.fpk"
 
 echo "[1/4] 校验 manifest 与 JSON"
 grep -Eq '^appname[[:space:]]*=[[:space:]]*com\.ahlson\.wg-easy' "${PKG_DIR}/manifest"
-grep -Eq '^version[[:space:]]*=[[:space:]]*1\.0\.1' "${PKG_DIR}/manifest"
+grep -Eq '^version[[:space:]]*=[[:space:]]*1\.0\.2' "${PKG_DIR}/manifest"
 python3 - <<'PY'
 import json
 base = r"D:/ahlson/fn-wireguard/wg-easy"
-for f in ["app/ui/config", "config/privilege", "config/resource", "wizard/install", "wizard/config"]:
+for f in ["app/ui/config", "config/privilege", "config/resource", "wizard/install", "wizard/config", "wizard/uninstall"]:
     with open(f"{base}/{f}", encoding="utf-8") as fp:
         json.load(fp)
 print("JSON 校验通过")

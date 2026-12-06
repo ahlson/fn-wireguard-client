@@ -1,0 +1,27 @@
+[
+  {
+    "stepTitle": "卸载 WireGuard服务端",
+    "items": [
+      {
+        "type": "tips",
+        "helpText": "WireGuard 的服务端密钥、客户端配置与流量数据保存在应用数据目录。请选择是否同时删除这些数据；删除后不可恢复。"
+      },
+      {
+        "type": "select",
+        "field": "wizard_remove_data",
+        "label": "是否删除 WireGuard 数据",
+        "initValue": "keep",
+        "options": [
+          {
+            "label": "保留数据（推荐，方便下次装回）",
+            "value": "keep"
+          },
+          {
+            "label": "删除数据（彻底清除，不可恢复）",
+            "value": "remove"
+          }
+        ]
+      }
+    ]
+  }
+]

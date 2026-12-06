@@ -1,5 +1,15 @@
 #!/bin/bash
 
-### This script is called after the user uninstalls the application.
+### This script is called before the user uninstalls the application.
+
+LOG="${TRIM_TEMP_LOGFILE:-/dev/null}"
+
+# wizard_remove_data 由 wizard/uninstall 收集，值为 remove 时删除 WireGuard 数据目录
+if [ "${wizard_remove_data:-keep}" = "remove" ]; then
+    if [ -n "${TRIM_PKGVAR:-}" ] && [ -d "${TRIM_PKGVAR}/wireguard" ]; then
+        rm -rf "${TRIM_PKGVAR}/wireguard"
+        echo "已删除 WireGuard 数据目录：${TRIM_PKGVAR}/wireguard" >> "$LOG"
+    fi
+fi
 
 exit 0
