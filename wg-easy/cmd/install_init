@@ -3,11 +3,14 @@
 ### This script is called before the user installs the application.
 
 LOG="${TRIM_TEMP_LOGFILE:-/dev/null}"
-IMAGE="ghcr.io/wg-easy/wg-easy:15"
+
+# 镜像源与 docker-compose.yaml 保持同一个变量，默认走国内加速源
+IMAGE_HOST="${wizard_image_source:-ghcr.m.daocloud.io}"
+IMAGE="${IMAGE_HOST}/wg-easy/wg-easy:15"
 
 # 目标：避免 Docker 项目启动时在后台静默拉取镜像，网络慢/超时会长时间卡住。
 # 这里在首次启动前预检；受限于应用用户权限，docker 不可用时跳过，不阻塞安装，
-# 由系统按原流程启动容器（届时若拉取失败，用户可手动导入离线镜像）。
+# 由系统按原流程启动容器（届时若拉取失败，用户可手动导入离线镜像并选「官方源」）。
 
 if ! command -v docker >/dev/null 2>&1; then
     echo "提示：当前环境未找到 docker 命令，跳过镜像预检。" >> "$LOG"
@@ -42,13 +45,14 @@ if [ "$rc" -eq 0 ]; then
 fi
 
 # 超时或失败：明确提示，但仍返回 0 不阻塞安装（系统会再尝试）。
-# 真正能避免卡住的方式是让用户先离线导入镜像；此处把方法写进日志。
+# 真正能避免卡住的方式是让用户先离线导入镜像并选择「官方源」。
 {
     echo ""
     echo "警告：预拉取镜像 $IMAGE 失败或超时。"
-    echo "若安装后续长时间卡住，请先在设备上导入离线镜像："
-    echo "  docker load -i wg-easy-15-linux-amd64-docker-image.tar"
-    echo "然后重新安装本应用。"
+    echo "处理方式（任选其一）："
+    echo "1. 重新安装，在向导中把镜像源切换为「官方源」或其他可用源；"
+    echo "2. 在设备上导入离线镜像（导入后请在向导中选「官方源」）："
+    echo "   docker load -i wg-easy-15-linux-amd64-docker-image.tar"
 } >> "$LOG"
 
 exit 0

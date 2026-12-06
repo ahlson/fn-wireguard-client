@@ -7,6 +7,22 @@
         "helpText": "修改公网地址后，已生成客户端配置中的 Endpoint 不会自动更新，需要重新下载客户端配置。修改设置后应用会重启。"
       },
       {
+        "type": "select",
+        "field": "wizard_image_source",
+        "label": "Docker 镜像源（拉取慢或失败时切换）",
+        "initValue": "ghcr.m.daocloud.io",
+        "options": [
+          {
+            "label": "国内加速（推荐）",
+            "value": "ghcr.m.daocloud.io"
+          },
+          {
+            "label": "官方源 / 已手动导入镜像",
+            "value": "ghcr.io"
+          }
+        ]
+      },
+      {
         "type": "text",
         "field": "wizard_wg_host",
         "label": "公网地址（IP 或域名）",

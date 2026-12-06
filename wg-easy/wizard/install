@@ -7,6 +7,22 @@
         "helpText": "请填写本机的公网 IP 或域名，客户端生成的配置将用它作为连接地址。若仅在局域网使用，可填写本机局域网 IP。UDP 端口需在路由器/防火墙放行。"
       },
       {
+        "type": "select",
+        "field": "wizard_image_source",
+        "label": "Docker 镜像源（拉取慢或失败时切换）",
+        "initValue": "ghcr.m.daocloud.io",
+        "options": [
+          {
+            "label": "国内加速（推荐）",
+            "value": "ghcr.m.daocloud.io"
+          },
+          {
+            "label": "官方源 / 已手动导入镜像",
+            "value": "ghcr.io"
+          }
+        ]
+      },
+      {
         "type": "text",
         "field": "wizard_wg_host",
         "label": "公网地址（IP 或域名）",
