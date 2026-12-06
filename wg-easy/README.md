@@ -58,7 +58,7 @@ bash build.sh        # 使用开发者证书签名，输出到 ../dist/wg-easy-1
 签名证书：`C:/Users/admin/fnos-dev/developer.key` + `developer.crt`（与客户端发布包同一套）。包内注册包名为 `com.ahlson.wg-easy`，文件名按「名称-版本-架构」格式命名。
 
 产物：`dist/wg-easy-1.0.3-x86_64.fpk` 及同名 `.sha256`。
-SHA256：`8407d1ce23b854c64d9b055bdbbad71ca21a17a261a63a30f41dd0e10018d2f3`
+SHA256：`0778d7eeee8bfc5cf0e21662e4bb81d48b3bf266f6706f32d8aa2145bb62d7b2`
 
 ## 更新记录
 

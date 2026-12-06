@@ -13,3 +13,4 @@ desktop_applaunchname = com.ahlson.wg-easy.App
 service_port          = 51821
 checkport             = true
 ctl_stop              = true
+changelog             = 1.0.3：新增 Docker 镜像源选择，默认使用国内加速源，解决国内拉取镜像超时卡住的问题。1.0.2：卸载时可选择是否删除 WireGuard 数据；开发者外链 wg-easy 开源项目、发布者外链 ahlson；安装前增加镜像预检和超时提示。1.0.1：管理用户名可自定义；管理密码要求至少 12 位；适配手机端 WebUI 容器。
