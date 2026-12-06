@@ -4,7 +4,7 @@
 
 ## 安装
 
-1. 下载 `com.ahlson.wg-easy.fpk`（发布版为签名包）。
+1. 下载 `wg-easy-1.0.0-x86_64.fpk`（已用开发者证书签名；包内注册包名为 `com.ahlson.wg-easy`）。
 2. 在飞牛 fnOS 应用中心选择「手动安装」上传。
 3. 安装向导填写：
    - **公网地址**：客户端连接用的 IP 或域名；仅局域网使用可填本机局域网 IP。
@@ -44,8 +44,10 @@ WireGuard 的配置与密钥保存在应用数据目录 `${TRIM_PKGVAR}/wireguar
 
 ```bash
 cd wg-easy
-../fnpack.exe build --nosign     # 本地调试包
-# 正式发布：先导入开发者证书，再执行 ../fnpack.exe build
+bash build.sh        # 使用开发者证书签名，输出到 ../dist/wg-easy-1.0.0-x86_64.fpk 并生成 SHA256
 ```
 
-产物：`com.ahlson.wg-easy.fpk` 及同名 `.sha256`。
+签名证书：`C:/Users/admin/fnos-dev/developer.key` + `developer.crt`（与客户端发布包同一套）。包内注册包名为 `com.ahlson.wg-easy`，文件名按「名称-版本-架构」格式命名。
+
+产物：`dist/wg-easy-1.0.0-x86_64.fpk` 及同名 `.sha256`。
+SHA256：`20626628c9c0cdddcb32e478ee9c0143885e4886ca8f85ac33394556725f521a`
