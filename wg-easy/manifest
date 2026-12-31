@@ -1,7 +1,7 @@
 appname               = com.ahlson.wg-easy
-version               = 1.0.3
+version               = 1.0.4
 display_name          = WireGuard服务端
-desc                  = 基于开源项目 wg-easy（AGPL-3.0）封装的 WireGuard 服务端，提供中文 Web 管理面板，一键创建/删除客户端、二维码、流量统计与在线状态。开源出处：https://github.com/wg-easy/wg-easy
+desc                  = 基于开源项目 wg-easy（AGPL-3.0）封装的 WireGuard 服务端，提供中文 Web 管理面板，一键创建/删除客户端、二维码、流量统计与在线状态。仅支持 IPv4；管理面板仅供局域网访问，请勿将面板端口映射到公网。开源出处：https://github.com/wg-easy/wg-easy
 source                = thirdparty
 platform              = all
 maintainer            = wg-easy
@@ -13,4 +13,4 @@ desktop_applaunchname = com.ahlson.wg-easy.App
 service_port          = 51821
 checkport             = true
 ctl_stop              = true
-changelog             = 1.0.3：新增 Docker 镜像源选择，默认使用国内加速源，解决国内拉取镜像超时卡住的问题。1.0.2：卸载时可选择是否删除 WireGuard 数据；开发者外链 wg-easy 开源项目、发布者外链 ahlson；安装前增加镜像预检和超时提示。1.0.1：管理用户名可自定义；管理密码要求至少 12 位；适配手机端 WebUI 容器。
+changelog             = 1.0.4：面板入口仅管理员可见；镜像固定 wg-easy 15.5.0 并默认官方源；移除 SYS_MODULE 与 /lib/modules 挂载；设置中移除用户名/密码字段（仅首次安装生效，改密码请到面板内）；UDP 端口校验排除保留端口；新增健康检查。

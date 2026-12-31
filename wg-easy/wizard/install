@@ -10,15 +10,15 @@
         "type": "select",
         "field": "wizard_image_source",
         "label": "Docker 镜像源（拉取慢或失败时切换）",
-        "initValue": "ghcr.m.daocloud.io",
+        "initValue": "ghcr.io",
         "options": [
           {
-            "label": "国内加速（推荐）",
-            "value": "ghcr.m.daocloud.io"
+            "label": "官方源 ghcr.io（推荐）/ 已手动导入镜像",
+            "value": "ghcr.io"
           },
           {
-            "label": "官方源 / 已手动导入镜像",
-            "value": "ghcr.io"
+            "label": "国内加速（拉取慢或失败时切换）",
+            "value": "ghcr.m.daocloud.io"
           }
         ]
       },
@@ -52,6 +52,10 @@
             "min": 1,
             "max": 65535,
             "message": "端口范围为 1-65535"
+          },
+          {
+            "pattern": "^(?!53$|80$|443$|51821$)[0-9]+$",
+            "message": "请勿使用 53、80、443、51821 等保留/冲突端口"
           }
         ]
       },
@@ -85,7 +89,7 @@
       },
       {
         "type": "tips",
-        "helpText": "请记住这里填写的用户名和密码，安装完成后用它登录面板。如需修改，可在应用设置中调整；用户名变更需重新安装才会生效。"
+        "helpText": "请记住这里填写的用户名和密码，安装完成后用它登录面板。用户名/密码仅在首次安装时生效；之后修改密码请到 Web 面板内修改，在设置中改此处不会生效。UDP 端口请勿使用 53、80、443、51821 等保留/冲突端口。"
       }
     ]
   }

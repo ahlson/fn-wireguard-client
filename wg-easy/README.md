@@ -4,10 +4,10 @@
 
 ## 安装
 
-1. 下载 `wg-easy-1.0.3-x86_64.fpk`（已用开发者证书签名；包内注册包名为 `com.ahlson.wg-easy`）。
+1. 下载 `com.ahlson.wg-easy.fpk（1.0.4）`（已用开发者证书签名；包内注册包名为 `com.ahlson.wg-easy`）。
 2. 在飞牛 fnOS 应用中心选择「手动安装」上传。
 3. 安装向导填写：
-   - **Docker 镜像源**：默认「国内加速」（DaoCloud 的 ghcr 加速，实测国内 20 秒左右拉完）；拉取失败时可切换「官方源」，或手动导入离线镜像后选「官方源」。
+   - **Docker 镜像源**：默认「官方源」ghcr.io；拉取慢或失败时可切换「国内加速」，或手动导入离线镜像后选「官方源」。
    - **公网地址**：客户端连接用的 IP 或域名；仅局域网使用可填本机局域网 IP。
    - **WireGuard UDP 端口**：默认 `51820`。
    - **Web 管理用户名**：默认 `admin`，可自行修改。
@@ -33,18 +33,18 @@ WireGuard 的配置与密钥保存在应用数据目录 `${TRIM_PKGVAR}/wireguar
 
 ## 修改配置
 
-在应用中心打开本应用的「设置」，可修改公网地址、UDP 端口与管理密码。修改后应用会重启：
+在应用中心打开本应用的「设置」，可修改公网地址与 UDP 端口。修改后应用会重启：
 
 - 修改公网地址/端口后，已生成的客户端配置不会自动更新，需要重新下载客户端配置。
-- 管理密码通过环境变量注入，修改后重启生效；不建议在 Web 面板内单独改密码，重启后会被向导中的值覆盖。
+- 管理员用户名/密码仅在首次安装时生效（INIT_* 只在首次启动建号）；修改密码请到 Web 面板内修改，设置中已无此字段。
 
 ## 已验证 / 注意事项
 
-- 镜像：`ghcr.io/wg-easy/wg-easy:15`，支持 x86_64 与 ARM64（`platform=all`）。
-- **镜像拉取**：默认走国内加速源 `ghcr.m.daocloud.io`（与官方 ghcr.io 的镜像 digest 完全一致），实测国内约 20 秒拉完 80MB，避免卡在安装界面。安装前会预检镜像，有权限时预拉取（最长 10 分钟），失败会把原因写进安装日志。若加速源失效，可在向导中切换到「官方源」；若设备完全无法拉取，可在能联网的机器上 `docker pull ghcr.io/wg-easy/wg-easy:15 && docker save ghcr.io/wg-easy/wg-easy:15 -o wg-easy.tar`，传到 NAS 后 `docker load -i wg-easy.tar`，并在向导中选「官方源」。仓库 `dist/` 下也提供了导好的 x86_64 离线镜像包。
-- 容器需要 `NET_ADMIN` 与 `SYS_MODULE` 能力，并挂载 `/lib/modules`（只读）以加载 WireGuard 内核模块。
+- 镜像：`ghcr.io/wg-easy/wg-easy:15.5.0`（固定具体版本），支持 x86_64 与 ARM64（`platform=all`）。
+- **镜像拉取**：默认走官方源 `ghcr.io`；拉取慢或失败时可在向导中切换「国内加速」`ghcr.m.daocloud.io`。安装前会预检镜像，有权限时预拉取（最长 10 分钟），失败会把原因写进安装日志。若设备完全无法拉取，可在能联网的机器上按 NAS 架构拉取并导出：x86_64 用 `docker pull --platform linux/amd64 ghcr.io/wg-easy/wg-easy:15.5.0`，ARM64 用 `--platform linux/arm64`，再 `docker save ghcr.io/wg-easy/wg-easy:15.5.0 -o wg-easy.tar`，传到 NAS 后 `docker load -i wg-easy.tar`，并在向导中选「官方源」。离线镜像必须与 NAS 架构一致。
+- 容器仅需要 `NET_ADMIN` 能力（宿主内核需已支持 WireGuard）；不再申请 `SYS_MODULE`、不挂载 `/lib/modules`。
 - 仅启用 IPv4（`DISABLE_IPV6=true`），避免部分 NAS 环境 IPv6 不可用导致启动失败。
-- Web 面板通过 HTTP 访问，已设置 `INSECURE=true` 以允许 Cookie；如需公网访问，建议配合反向代理与 HTTPS。
+- Web 面板通过 HTTP 访问，已设置 `INSECURE=true` 以允许 Cookie；面板仅供局域网访问，请勿将 51821 端口映射到公网。入口仅管理员可见（allUsers=false）。
 - 手机端适配：入口声明了 `feature.app`，允许横竖屏自适应（`pageOrientation=auto`）并保留「请求桌面模式」切换，适配飞牛 App 的 WebUI 容器。
 - 本项目为第三方开源项目的封装，源代码与版权归 wg-easy 作者所有（AGPL-3.0）。
 
@@ -52,16 +52,17 @@ WireGuard 的配置与密钥保存在应用数据目录 `${TRIM_PKGVAR}/wireguar
 
 ```bash
 cd wg-easy
-bash build.sh        # 使用开发者证书签名，输出到 ../dist/wg-easy-1.0.3-x86_64.fpk 并生成 SHA256
+bash build.sh        # 使用开发者证书签名，输出到 ../dist/com.ahlson.wg-easy.fpk（1.0.4） 并生成 SHA256
 ```
 
 签名证书：`C:/Users/admin/fnos-dev/developer.key` + `developer.crt`（与客户端发布包同一套）。包内注册包名为 `com.ahlson.wg-easy`，文件名按「名称-版本-架构」格式命名。
 
-产物：`dist/wg-easy-1.0.3-x86_64.fpk` 及同名 `.sha256`。
+产物：`dist/com.ahlson.wg-easy.fpk（1.0.4）` 及同名 `.sha256`。
 SHA256：`0778d7eeee8bfc5cf0e21662e4bb81d48b3bf266f6706f32d8aa2145bb62d7b2`
 
 ## 更新记录
 
+- **1.0.4**：面板入口仅管理员可见；镜像固定 15.5.0 并默认官方源；移除 SYS_MODULE 与 /lib/modules；设置中移除用户名/密码字段；UDP 端口校验排除保留端口；新增健康检查；去掉固定子网与 container_name。
 - **1.0.3**：安装/配置向导新增「Docker 镜像源」选择，默认走 DaoCloud 国内加速源（实测约 20 秒拉完，digest 与官方一致），解决国内拉取 ghcr.io 超时卡住；可切换官方源或配合离线导入镜像。
 - **1.0.2**：卸载时增加向导，用户可选择是否删除 WireGuard 数据，不再静默不清；应用中心「开发者」外链到 wg-easy 开源项目，「发布者」外链到 ahlson；安装前增加镜像预检与超时保护，拉取失败时给出明确提示和离线导入方法。
 - **1.0.1**：安装/配置向导增加「Web 管理用户名」自定义字段；密码规则改为至少 12 位，与 wg-easy 登录要求一致，避免短密码导致无法登录；入口增加手机端 WebUI 容器适配。
