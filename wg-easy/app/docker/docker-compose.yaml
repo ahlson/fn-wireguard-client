@@ -2,6 +2,10 @@ services:
   wg-easy:
     image: "${wizard_image_source:-ghcr.io}/wg-easy/wg-easy:15.5.0"
     restart: unless-stopped
+    # 15.5.0 defaults to iptables-legacy, which fails on ARM kernels
+    # without ip_tables. Switch to the image's nft backend first.
+    entrypoint: ["/bin/sh", "/usr/local/bin/fn-entrypoint.sh"]
+    command: ["/usr/bin/dumb-init", "node", "server/index.mjs"]
 
     environment:
       TZ: "${TRIM_SYS_TIMEZONE:-Asia/Shanghai}"
@@ -18,6 +22,7 @@ services:
 
     volumes:
       - "${TRIM_PKGVAR}/wireguard:/etc/wireguard"
+      - "./entrypoint.sh:/usr/local/bin/fn-entrypoint.sh:ro"
 
     ports:
       - "${TRIM_SERVICE_PORT:-51821}:51821/tcp"

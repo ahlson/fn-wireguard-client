@@ -11,7 +11,7 @@ OUTPUT_NAME="com.ahlson.wg-easy.fpk"
 
 echo "[1/4] 校验 manifest 与 JSON"
 grep -Eq '^appname[[:space:]]*=[[:space:]]*com\.ahlson\.wg-easy' "${PKG_DIR}/manifest"
-grep -Eq '^version[[:space:]]*=[[:space:]]*1\.0\.4' "${PKG_DIR}/manifest"
+grep -Eq '^version[[:space:]]*=[[:space:]]*1\.0\.5' "${PKG_DIR}/manifest"
 PKG_DIR="${PKG_DIR}" python3 - <<'PY'
 import json
 import os
