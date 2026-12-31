@@ -65,7 +65,7 @@ func validateApplyRequest(req *ApplyRequest) error {
 			return fmt.Errorf("Peer %d 至少需要一个 AllowedIP", i+1)
 		}
 		for _, cidr := range peer.AllowedIPs {
-			if err := validateCIDR(cidr); err != nil {
+			if err := validateNetworkCIDR(cidr); err != nil {
 				return fmt.Errorf("Peer %d AllowedIP %q: %w", i+1, cidr, err)
 			}
 		}
@@ -90,11 +90,22 @@ func normalizeWireGuardKey(value string) (string, error) {
 }
 
 func validateCIDR(value string) error {
-	ip, _, err := net.ParseCIDR(value)
+	if _, _, err := net.ParseCIDR(value); err != nil {
+		return fmt.Errorf("不是合法 CIDR")
+	}
+	return nil
+}
+
+// validateNetworkCIDR 要求 AllowedIPs 是网络地址，拒绝 10.0.0.0/0、192.168.1.5/24
+// 这类带主机位的写法，避免归一化后绕过默认路由保护或与冲突检测对不上。
+func validateNetworkCIDR(value string) error {
+	ip, ipnet, err := net.ParseCIDR(value)
 	if err != nil {
 		return fmt.Errorf("不是合法 CIDR")
 	}
-	_ = ip
+	if !ip.Equal(ipnet.IP) {
+		return fmt.Errorf("必须是网络地址（如 %s）", ipnet.String())
+	}
 	return nil
 }
 

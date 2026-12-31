@@ -46,7 +46,7 @@ func newTestAPI(t *testing.T) (*API, *Store, string) {
 	}
 	logger := NewLogger(filepath.Join(dir, "logs"))
 	t.Cleanup(func() { logger.Close() })
-	// 传一个不存在的 helper socket，测试环境预期 Helper 不可用（networkOK=false）。
+	// 传一个不存在的 helper socket，测试环境预期 Helper 不可用。
 	api := NewAPI(store, logger, "/app/com-ahlson-wireguard-client", "test", staticDir, dataDir, filepath.Join(dir, "nonexistent-helper.sock"))
 	return api, store, dir
 }
@@ -126,7 +126,7 @@ func TestParseRejectsInvalidValues(t *testing.T) {
 		"invalid private key": strings.Replace(validConf(), testKey, "not-a-key", 1),
 		"invalid port":        strings.Replace(validConf(), "vpn.example.com:51820", "vpn.example.com:99999", 1),
 		"command injection":   strings.Replace(validConf(), "vpn.example.com:51820", "127.0.0.1:51820; id", 1),
-		"subshell endpoint":  strings.Replace(validConf(), "vpn.example.com:51820", "$(id):51820", 1),
+		"subshell endpoint":   strings.Replace(validConf(), "vpn.example.com:51820", "$(id):51820", 1),
 		"invalid cidr":        strings.Replace(validConf(), "10.9.0.0/24", "10.9.0.0", 1),
 		"invalid mtu":         strings.Replace(validConf(), "MTU = 1420", "MTU = 100", 1),
 		"invalid keepalive":   strings.Replace(validConf(), "PersistentKeepalive = 25", "PersistentKeepalive = 99999", 1),
@@ -255,11 +255,11 @@ func TestProfileCRUDAndImport(t *testing.T) {
 		t.Fatal("import response leaked private key")
 	}
 
-	rec = request(t, api, http.MethodGet, base, nil, false, "", nil)
+	rec = request(t, api, http.MethodGet, base, nil, true, "", nil)
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "办公室") {
 		t.Fatalf("list = %d %s", rec.Code, rec.Body.String())
 	}
-	rec = request(t, api, http.MethodGet, base+"/"+created.ID, nil, false, "", nil)
+	rec = request(t, api, http.MethodGet, base+"/"+created.ID, nil, true, "", nil)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("get = %d", rec.Code)
 	}
@@ -275,7 +275,7 @@ func TestProfileCRUDAndImport(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("delete = %d", rec.Code)
 	}
-	rec = request(t, api, http.MethodGet, base+"/"+created.ID, nil, false, "", nil)
+	rec = request(t, api, http.MethodGet, base+"/"+created.ID, nil, true, "", nil)
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("get after delete = %d", rec.Code)
 	}
@@ -302,10 +302,50 @@ func TestDiagnosticsAndStatusStates(t *testing.T) {
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "NETWORK_CONTROL_UNAVAILABLE") {
 		t.Fatalf("diagnostics = %d %s", rec.Code, rec.Body.String())
 	}
-	rec = request(t, api, http.MethodGet, "/app/com-ahlson-wireguard-client/api/v1/status", nil, false, "", nil)
+	rec = request(t, api, http.MethodGet, "/app/com-ahlson-wireguard-client/api/v1/status", nil, true, "", nil)
 	for _, key := range []string{"interface_created", "peer_handshake", "traffic_ok", "route_reachable"} {
 		if !strings.Contains(rec.Body.String(), key) {
 			t.Fatalf("status missing %s", key)
 		}
+	}
+}
+
+func TestNonAdminGETForbiddenExceptSystem(t *testing.T) {
+	api, _, _ := newTestAPI(t)
+	for _, path := range []string{"profiles", "logs", "routes", "status", "settings", "metrics", "peers"} {
+		rec := request(t, api, http.MethodGet, "/app/com-ahlson-wireguard-client/api/v1/"+path, nil, false, "", nil)
+		if rec.Code != http.StatusForbidden {
+			t.Fatalf("non-admin GET %s = %d, want 403", path, rec.Code)
+		}
+	}
+	rec := request(t, api, http.MethodGet, "/app/com-ahlson-wireguard-client/api/v1/system", nil, false, "", nil)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("non-admin system = %d, want 200", rec.Code)
+	}
+}
+
+func TestSettingsRouteModeIgnored(t *testing.T) {
+	_, store, _ := newTestAPI(t)
+	if err := store.SaveSettings(Settings{RouteMode: "disabled", LogLevel: "info", AutoReconnect: true}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := store.Settings()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.RouteMode != "" {
+		t.Fatalf("route_mode should be dropped, got %q", got.RouteMode)
+	}
+}
+
+func TestAllowedIPsMustBeNetworkAddress(t *testing.T) {
+	for _, bad := range []string{"10.0.0.0/0", "192.168.1.5/24"} {
+		conf := strings.Replace(validConf(), "10.9.0.0/24", bad, 1)
+		if _, err := ParseWireGuardConf(conf); err == nil {
+			t.Fatalf("AllowedIPs %s should be rejected", bad)
+		}
+	}
+	if !isDefaultRoute("10.0.0.0/0") || !isDefaultRoute("::/0") || isDefaultRoute("0.0.0.0/1") {
+		t.Fatal("isDefaultRoute mask check failed")
 	}
 }

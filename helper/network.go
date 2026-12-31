@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/vishvananda/netlink"
@@ -19,6 +20,7 @@ import (
 // networkManager 封装所有需要 root 权限的操作。
 // 接口名固定为 managedInterface(wg-fn)，不接受任何外部输入。
 type networkManager struct {
+	mu        sync.Mutex
 	statePath string
 }
 
@@ -38,12 +40,18 @@ func kernelModuleLoaded() bool {
 // apply 应用一份配置：创建/重建 wg-fn，设置地址、MTU、密钥和 Peers，再添加分流路由。
 // 任何一步失败都会回滚到干净状态（无本应用接口、无本应用路由）。
 func (m *networkManager) apply(req *ApplyRequest) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.applyLocked(req)
+}
+
+func (m *networkManager) applyLocked(req *ApplyRequest) error {
 	if err := validateApplyRequest(req); err != nil {
 		return fmt.Errorf("参数校验失败: %w", err)
 	}
 
 	// 回滚点：先清理本应用之前创建的接口与路由。
-	if err := m.teardown(); err != nil {
+	if err := m.teardownLocked(); err != nil {
 		return fmt.Errorf("清理旧状态失败: %w", err)
 	}
 
@@ -60,7 +68,7 @@ func (m *networkManager) apply(req *ApplyRequest) error {
 	committed := false
 	defer func() {
 		if !committed {
-			_ = m.teardown()
+			_ = m.teardownLocked()
 		}
 	}()
 
@@ -204,14 +212,12 @@ func (m *networkManager) applySplitRoutes(req *ApplyRequest, link netlink.Link) 
 }
 
 func isDefaultRoute(cidr string) bool {
-	ip, _, err := net.ParseCIDR(cidr)
+	_, ipnet, err := net.ParseCIDR(cidr)
 	if err != nil {
 		return false
 	}
-	if ip.To4() != nil {
-		return cidr == "0.0.0.0/0"
-	}
-	return cidr == "::/0"
+	ones, _ := ipnet.Mask.Size()
+	return ones == 0
 }
 
 // routeConflicts 检查网段是否与现有路由重叠（简化判断：目的网段相同或包含关系）。
@@ -234,6 +240,12 @@ func routeConflicts(existing []netlink.Route, target *net.IPNet) bool {
 
 // teardown 只清理本应用创建的接口和路由，绝不触碰其他接口、Docker 网络或默认网关。
 func (m *networkManager) teardown() error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.teardownLocked()
+}
+
+func (m *networkManager) teardownLocked() error {
 	// 1. 精确删除本应用记录的路由。
 	routes, err := m.loadManagedRoutes()
 	if err == nil {
@@ -292,6 +304,8 @@ func (m *networkManager) loadManagedRoutes() (*managedRoutesState, error) {
 
 // status 读取接口的实时运行状态（只读，不修改任何网络配置）。
 func (m *networkManager) status() (StatusResponse, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	result := StatusResponse{
 		OK:            true,
 		Interface:     managedInterface,

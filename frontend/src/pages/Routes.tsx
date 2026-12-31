@@ -24,7 +24,7 @@ export default function Routes(_props: PageProps) {
               <tr key={`${route.profile_id}-${route.peer}-${route.cidr}-${index}`}>
                 <td className="mono">{route.cidr}</td>
                 <td>Peer {route.peer}</td>
-                <td>{route.mode === 'split' ? '分流' : route.mode}</td>
+                <td>分流</td>
                 <td className="muted">{route.applied ? '是' : '否（未连接）'}</td>
               </tr>
             ))}

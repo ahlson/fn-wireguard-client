@@ -32,13 +32,6 @@ export default function Settings(_props: PageProps) {
           <>
             <div className="grid cols-2">
               <div className="field">
-                <label>路由模式</label>
-                <select value={settings.route_mode} onChange={(e) => setSettings({ ...settings, route_mode: e.target.value })}>
-                  <option value="split">分流路由（推荐）</option>
-                  <option value="disabled">不配置路由</option>
-                </select>
-              </div>
-              <div className="field">
                 <label>日志级别</label>
                 <select value={settings.log_level} onChange={(e) => setSettings({ ...settings, log_level: e.target.value })}>
                   <option value="info">info</option>

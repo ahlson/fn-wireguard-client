@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"sync"
 	"time"
 )
 
@@ -20,19 +21,22 @@ var (
 
 // Settings 只保存用户偏好，不触发任何网络操作。
 type Settings struct {
-	AutoConnect    bool   `json:"auto_connect"`
-	AutoReconnect  bool   `json:"auto_reconnect"`
-	RouteMode      string `json:"route_mode"`
-	ActiveProfile  string `json:"active_profile_id"`
-	LogLevel       string `json:"log_level"`
+	AutoConnect   bool `json:"auto_connect"`
+	AutoReconnect bool `json:"auto_reconnect"`
+	// RouteMode 已停用（路由模式设置从未生效）：仅为兼容旧 settings.json 保留读取，
+	// 保存时清空、不再输出。分流路由始终按 AllowedIPs 应用。
+	RouteMode     string `json:"route_mode,omitempty"`
+	ActiveProfile string `json:"active_profile_id"`
+	LogLevel      string `json:"log_level"`
 }
 
 func defaultSettings() Settings {
-	return Settings{RouteMode: "split", LogLevel: "info", AutoReconnect: true}
+	return Settings{LogLevel: "info", AutoReconnect: true}
 }
 
 // Store 把所有用户数据限制在应用自己的数据目录内。
 type Store struct {
+	mu  sync.Mutex
 	dir string
 }
 
@@ -55,6 +59,8 @@ func (s *Store) profilePath(id string) (string, error) {
 }
 
 func (s *Store) List() ([]Profile, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	entries, err := os.ReadDir(s.dir)
 	if err != nil {
 		return nil, err
@@ -68,7 +74,7 @@ func (s *Store) List() ([]Profile, error) {
 		if !s.validID(id) {
 			continue
 		}
-		p, err := s.Get(id)
+		p, err := s.getLocked(id)
 		if err != nil {
 			continue
 		}
@@ -79,6 +85,12 @@ func (s *Store) List() ([]Profile, error) {
 }
 
 func (s *Store) Get(id string) (*Profile, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.getLocked(id)
+}
+
+func (s *Store) getLocked(id string) (*Profile, error) {
 	path, err := s.profilePath(id)
 	if err != nil {
 		return nil, err
@@ -99,6 +111,8 @@ func (s *Store) Get(id string) (*Profile, error) {
 
 // Save 使用临时文件 + 原子重命名，并把文件权限固定为 0600。
 func (s *Store) Save(p *Profile) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	if p.ID == "" {
 		id, err := newID()
 		if err != nil {
@@ -124,22 +138,12 @@ func (s *Store) Save(p *Profile) error {
 	if err != nil {
 		return err
 	}
-	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o600); err != nil {
-		return err
-	}
-	if err := os.Chmod(tmp, 0o600); err != nil {
-		os.Remove(tmp)
-		return err
-	}
-	if err := os.Rename(tmp, path); err != nil {
-		os.Remove(tmp)
-		return err
-	}
-	return nil
+	return writeFileAtomic(path, data)
 }
 
 func (s *Store) Delete(id string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	path, err := s.profilePath(id)
 	if err != nil {
 		return err
@@ -154,6 +158,12 @@ func (s *Store) Delete(id string) error {
 }
 
 func (s *Store) Settings() (Settings, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.settingsLocked()
+}
+
+func (s *Store) settingsLocked() (Settings, error) {
 	path := filepath.Join(s.dir, "settings.json")
 	data, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
@@ -166,13 +176,14 @@ func (s *Store) Settings() (Settings, error) {
 	if err := json.Unmarshal(data, &settings); err != nil {
 		return Settings{}, err
 	}
+	settings.RouteMode = "" // 已停用字段，读到旧值直接丢弃
 	return settings, nil
 }
 
 func (s *Store) SaveSettings(settings Settings) error {
-	if settings.RouteMode != "split" && settings.RouteMode != "disabled" {
-		return fmt.Errorf("仅支持 split / disabled 路由模式")
-	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	settings.RouteMode = "" // 已停用，忽略旧客户端传入值
 	if settings.LogLevel != "debug" && settings.LogLevel != "info" && settings.LogLevel != "warn" && settings.LogLevel != "error" {
 		return fmt.Errorf("日志级别不合法")
 	}
@@ -180,7 +191,7 @@ func (s *Store) SaveSettings(settings Settings) error {
 		return fmt.Errorf("非法的配置 ID")
 	}
 	if settings.ActiveProfile != "" {
-		if _, err := s.Get(settings.ActiveProfile); err != nil {
+		if _, err := s.getLocked(settings.ActiveProfile); err != nil {
 			return err
 		}
 	}
@@ -189,15 +200,7 @@ func (s *Store) SaveSettings(settings Settings) error {
 	if err != nil {
 		return err
 	}
-	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o600); err != nil {
-		return err
-	}
-	if err := os.Chmod(tmp, 0o600); err != nil {
-		os.Remove(tmp)
-		return err
-	}
-	return os.Rename(tmp, path)
+	return writeFileAtomic(path, data)
 }
 
 func newID() (string, error) {
@@ -206,4 +209,26 @@ func newID() (string, error) {
 		return "", err
 	}
 	return hex.EncodeToString(buf), nil
+}
+
+// writeFileAtomic 用随机后缀临时文件 + 原子重命名落盘，权限固定 0600，
+// 避免并发保存时共用同一 tmp 文件互相覆盖。
+func writeFileAtomic(path string, data []byte) error {
+	suffix, err := newID()
+	if err != nil {
+		return err
+	}
+	tmp := path + "." + suffix[:8] + ".tmp"
+	if err := os.WriteFile(tmp, data, 0o600); err != nil {
+		return err
+	}
+	if err := os.Chmod(tmp, 0o600); err != nil {
+		os.Remove(tmp)
+		return err
+	}
+	if err := os.Rename(tmp, path); err != nil {
+		os.Remove(tmp)
+		return err
+	}
+	return nil
 }

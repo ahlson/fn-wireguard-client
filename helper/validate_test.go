@@ -34,7 +34,7 @@ func TestValidateApplyRequestValid(t *testing.T) {
 
 func TestValidateRejectsCommandInjection(t *testing.T) {
 	cases := []struct {
-		name  string
+		name   string
 		mutate func(*ApplyRequest)
 	}{
 		{"endpoint shell", func(r *ApplyRequest) { r.Peers[0].Endpoint = "1.2.3.4:51820; rm -rf /" }},
@@ -115,5 +115,18 @@ func TestIsDefaultRoute(t *testing.T) {
 	}
 	if isDefaultRoute("10.0.0.0/24") || isDefaultRoute("0.0.0.0/1") {
 		t.Fatal("非默认路由被误判")
+	}
+}
+
+func TestValidateRejectsHostBitsAllowedIPs(t *testing.T) {
+	for _, bad := range []string{"10.0.0.0/0", "192.168.1.5/24"} {
+		req := validRequest()
+		req.Peers[0].AllowedIPs = []string{bad}
+		if err := validateApplyRequest(req); err == nil {
+			t.Fatalf("AllowedIPs %s should be rejected", bad)
+		}
+	}
+	if !isDefaultRoute("10.0.0.0/0") {
+		t.Fatal("10.0.0.0/0 should be default route by mask")
 	}
 }

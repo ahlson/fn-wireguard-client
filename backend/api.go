@@ -6,11 +6,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
+	"time"
 )
 
 const maxRequestBody = 1 << 20 // 1 MiB
@@ -19,14 +21,13 @@ var secretLikeRE = regexp.MustCompile(`[A-Za-z0-9+/]{43}=|[A-Za-z0-9_-]{32,}`)
 
 // API 承载管理接口。所有修改请求都必须来自统一网关，且带管理员身份与 CSRF Token。
 type API struct {
-	store       *Store
-	logger      *Logger
-	prefix      string
-	version     string
-	staticDir   string
-	dataDir     string
-	helper      *helperClient
-	networkOK   bool
+	store     *Store
+	logger    *Logger
+	prefix    string
+	version   string
+	staticDir string
+	dataDir   string
+	helper    *helperClient
 }
 
 func NewAPI(store *Store, logger *Logger, prefix, version, staticDir, dataDir, helperSocket string) *API {
@@ -37,7 +38,7 @@ func NewAPI(store *Store, logger *Logger, prefix, version, staticDir, dataDir, h
 	helper := newHelperClient(helperSocket)
 	return &API{
 		store: store, logger: logger, prefix: prefix, version: version,
-		staticDir: absolute, dataDir: dataDir, helper: helper, networkOK: helper.available(),
+		staticDir: absolute, dataDir: dataDir, helper: helper,
 	}
 }
 
@@ -66,13 +67,14 @@ func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// 除健康检查（system）外，全部接口（含 GET 配置/日志/路由）都要管理员。
+	if path != "/api/v1/system" && r.Header.Get("X-Trim-Isadmin") != "true" {
+		a.log("warn", "拒绝非管理员访问", r, map[string]any{"path": path, "uid": uid})
+		writeJSON(w, http.StatusForbidden, map[string]any{"code": "ADMIN_REQUIRED", "message": "此操作需要管理员身份"})
+		return
+	}
 	mutation := r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodOptions
 	if mutation {
-		if r.Header.Get("X-Trim-Isadmin") != "true" {
-			a.log("warn", "拒绝非管理员修改", r, map[string]any{"path": path, "uid": uid})
-			writeJSON(w, http.StatusForbidden, map[string]any{"code": "ADMIN_REQUIRED", "message": "此操作需要管理员身份"})
-			return
-		}
 		cookie, err := r.Cookie("fnwg_csrf")
 		if err != nil || len(cookie.Value) < 32 || cookie.Value != r.Header.Get("X-CSRF-Token") {
 			writeJSON(w, http.StatusForbidden, map[string]any{"code": "CSRF_INVALID", "message": "CSRF Token 无效"})
@@ -132,7 +134,7 @@ func (a *API) handleSystem(w http.ResponseWriter, r *http.Request) {
 		"interface":       "wg-fn",
 		"gateway_prefix":  a.prefix,
 		"csrf_token":      token,
-		"network_control": networkControlInfo(a.networkOK),
+		"network_control": networkControlInfo(a.helper.available()),
 	})
 }
 
@@ -144,13 +146,13 @@ func (a *API) handleStatus(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var hs *helperStatus
-	if a.networkOK {
+	if a.helper.available() {
 		hs, _ = a.helper.status()
 	}
 
 	// 四态独立判断：接口存在、Peer 握手、流量正常、路由可达。
 	ifaceOK := hs != nil && hs.Exists && hs.Up
-	handshakeOK := hs != nil && hs.AnyHandshake
+	handshakeOK := hs != nil && handshakeFresh(hs, time.Now())
 	trafficOK := hs != nil && (hs.TotalTransmit > 0 || hs.TotalReceive > 0)
 	routeOK := hs != nil && hs.RoutesApplied
 
@@ -162,8 +164,7 @@ func (a *API) handleStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	status := map[string]any{
 		"interface":       "wg-fn",
-		"route_mode":      settings.RouteMode,
-		"network_control": networkControlInfo(a.networkOK),
+		"network_control": networkControlInfo(a.helper.available()),
 		"states": map[string]any{
 			"interface_created": stateBool("接口已创建", ifaceOK, stateReason(ifaceOK, "wg-fn 接口已创建并启用", "未连接或 Helper 不可用")),
 			"peer_handshake":    stateBool("Peer 已握手", handshakeOK, stateReason(handshakeOK, "已完成密钥交换", "尚未完成握手")),
@@ -215,7 +216,7 @@ func (a *API) resolveConnectProfile(r *http.Request) (*Profile, error) {
 }
 
 func (a *API) handleConnect(w http.ResponseWriter, r *http.Request, uid string) {
-	if !a.networkOK {
+	if !a.helper.available() {
 		networkUnavailable(w)
 		return
 	}
@@ -235,13 +236,17 @@ func (a *API) handleConnect(w http.ResponseWriter, r *http.Request, uid string) 
 	}
 	settings, _ := a.store.Settings()
 	settings.ActiveProfile = profile.ID
-	_ = a.store.SaveSettings(settings)
+	if err := a.store.SaveSettings(settings); err != nil {
+		a.log("error", "保存活动配置失败", r, map[string]any{"uid": uid, "error": err.Error()})
+		writeJSON(w, http.StatusInternalServerError, map[string]any{"code": "SAVE_SETTINGS_FAILED", "message": "已连接但保存活动配置失败：" + err.Error()})
+		return
+	}
 	a.log("info", "连接成功", r, map[string]any{"uid": uid, "profile_id": profile.ID})
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "interface": "wg-fn", "profile_id": profile.ID, "message": "已连接 " + profile.Name})
 }
 
 func (a *API) handleDisconnect(w http.ResponseWriter, r *http.Request, uid string) {
-	if !a.networkOK {
+	if !a.helper.available() {
 		networkUnavailable(w)
 		return
 	}
@@ -252,13 +257,17 @@ func (a *API) handleDisconnect(w http.ResponseWriter, r *http.Request, uid strin
 	}
 	settings, _ := a.store.Settings()
 	settings.ActiveProfile = ""
-	_ = a.store.SaveSettings(settings)
+	if err := a.store.SaveSettings(settings); err != nil {
+		a.log("error", "保存活动配置失败", r, map[string]any{"uid": uid, "error": err.Error()})
+		writeJSON(w, http.StatusInternalServerError, map[string]any{"code": "SAVE_SETTINGS_FAILED", "message": "已断开但保存活动配置失败：" + err.Error()})
+		return
+	}
 	a.log("info", "已断开", r, map[string]any{"uid": uid})
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "message": "已断开"})
 }
 
 func (a *API) handleReconnect(w http.ResponseWriter, r *http.Request, uid string) {
-	if !a.networkOK {
+	if !a.helper.available() {
 		networkUnavailable(w)
 		return
 	}
@@ -365,14 +374,23 @@ func (a *API) handleProfileByID(w http.ResponseWriter, r *http.Request, id, uid 
 	case http.MethodPut:
 		a.handleUpdateProfile(w, r, id, uid)
 	case http.MethodDelete:
+		settings, _ := a.store.Settings()
+		if settings.ActiveProfile == id && a.helper.available() {
+			if err := a.helper.disconnect(); err != nil {
+				writeJSON(w, http.StatusBadGateway, map[string]any{"code": "DISCONNECT_FAILED", "message": "删除活动配置前断开失败：" + err.Error()})
+				return
+			}
+		}
 		if err := a.store.Delete(id); err != nil {
 			writeError(w, err)
 			return
 		}
-		settings, _ := a.store.Settings()
 		if settings.ActiveProfile == id {
 			settings.ActiveProfile = ""
-			a.store.SaveSettings(settings)
+			if err := a.store.SaveSettings(settings); err != nil {
+				writeError(w, err)
+				return
+			}
 		}
 		a.log("info", "删除配置", r, map[string]any{"uid": uid, "profile_id": id})
 		writeJSON(w, http.StatusOK, map[string]any{"deleted": true})
@@ -429,6 +447,16 @@ func (a *API) handleUpdateProfile(w http.ResponseWriter, r *http.Request, id, ui
 		writeError(w, err)
 		return
 	}
+	// 修改的是活动配置且隧道在跑：立即 re-apply，避免界面与实际配置不一致。
+	if settings, err := a.store.Settings(); err == nil && settings.ActiveProfile == id && a.helper.available() {
+		if hs, err := a.helper.status(); err == nil && hs.Exists {
+			if err := a.helper.apply(&incoming); err != nil {
+				a.log("error", "更新活动配置后重连失败", r, map[string]any{"uid": uid, "profile_id": id, "error": err.Error()})
+				writeJSON(w, http.StatusBadGateway, map[string]any{"code": "REAPPLY_FAILED", "message": "配置已保存，但重新应用失败：" + err.Error()})
+				return
+			}
+		}
+	}
 	a.log("info", "更新配置", r, map[string]any{"uid": uid, "profile_id": id})
 	writeJSON(w, http.StatusOK, incoming.PublicView())
 }
@@ -458,7 +486,7 @@ func (a *API) handlePeers(w http.ResponseWriter) {
 		return
 	}
 	var hs *helperStatus
-	if a.networkOK {
+	if a.helper.available() {
 		hs, _ = a.helper.status()
 	}
 	// 以 Helper 实时 Peer 数据为准建立公钥索引。
@@ -488,7 +516,7 @@ func (a *API) handlePeers(w http.ResponseWriter) {
 				"fingerprint": peer.PublicKeyFingerprint, "endpoint": endpoint,
 				"allowed_ips": peer.AllowedIPs, "persistent_keepalive": peer.PersistentKeepalive,
 				"preshared_key_set": peer.PresharedKeySet, "last_handshake": lastHandshake,
-				"has_handshake": hasRuntime && rt.HasHandshake,
+				"has_handshake":  hasRuntime && rt.HasHandshake,
 				"transmit_bytes": rxIf(hasRuntime, rt.TransmitBytes),
 				"receive_bytes":  rxIf(hasRuntime, rt.ReceiveBytes),
 			})
@@ -506,7 +534,7 @@ func rxIf(has bool, value int64) int64 {
 
 func (a *API) handleMetrics(w http.ResponseWriter) {
 	var hs *helperStatus
-	if a.networkOK {
+	if a.helper.available() {
 		hs, _ = a.helper.status()
 	}
 	if hs == nil {
@@ -516,12 +544,9 @@ func (a *API) handleMetrics(w http.ResponseWriter) {
 		})
 		return
 	}
-	lastHandshake := any(nil)
-	for _, peer := range hs.Peers {
-		if peer.HasHandshake && peer.LastHandshake != "" {
-			lastHandshake = peer.LastHandshake
-			break
-		}
+	var lastHandshake any
+	if latest := latestHandshake(hs); latest != "" {
+		lastHandshake = latest
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"available": true, "interface": "wg-fn", "exists": hs.Exists, "up": hs.Up,
@@ -531,13 +556,8 @@ func (a *API) handleMetrics(w http.ResponseWriter) {
 }
 
 func (a *API) handleRoutes(w http.ResponseWriter) {
-	settings, err := a.store.Settings()
-	if err != nil {
-		writeError(w, err)
-		return
-	}
 	var hs *helperStatus
-	if a.networkOK {
+	if a.helper.available() {
 		hs, _ = a.helper.status()
 	}
 	appliedCIDRs := map[string]bool{}
@@ -555,7 +575,7 @@ func (a *API) handleRoutes(w http.ResponseWriter) {
 				}
 				items = append(items, map[string]any{
 					"profile_id": p.ID, "peer": i + 1, "cidr": cidr,
-					"mode": settings.RouteMode, "applied": appliedCIDRs[cidr],
+					"applied": appliedCIDRs[cidr],
 				})
 			}
 		}
@@ -569,11 +589,16 @@ func (a *API) handleRoutes(w http.ResponseWriter) {
 }
 
 func isDefaultRoute(cidr string) bool {
-	return cidr == "0.0.0.0/0" || cidr == "::/0"
+	_, ipnet, err := net.ParseCIDR(cidr)
+	if err != nil {
+		return false
+	}
+	ones, _ := ipnet.Mask.Size()
+	return ones == 0
 }
 
 func (a *API) handleLogs(w http.ResponseWriter) {
-	data, err := os.ReadFile(a.logger.path)
+	data, err := readFileTail(a.logger.path, 256<<10)
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		writeError(w, err)
 		return
@@ -596,7 +621,7 @@ func (a *API) handleGetSettings(w http.ResponseWriter) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"settings": settings, "network_control": networkControlInfo(a.networkOK),
+		"settings": settings, "network_control": networkControlInfo(a.helper.available()),
 	})
 }
 
@@ -614,7 +639,7 @@ func (a *API) handlePutSettings(w http.ResponseWriter, r *http.Request, uid stri
 		"uid": uid, "auto_connect": settings.AutoConnect, "auto_reconnect": settings.AutoReconnect,
 	})
 	note := "设置已保存"
-	if !a.networkOK {
+	if !a.helper.available() {
 		note = "设置已保存；网络控制 Helper 不可用"
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"settings": settings, "note": note})
@@ -624,7 +649,7 @@ func (a *API) handleDiagnostics(w http.ResponseWriter, r *http.Request, uid stri
 	items := runDiagnostics(a.dataDir, a.helper)
 	a.log("info", "执行环境诊断", r, map[string]any{"uid": uid, "count": len(items)})
 	writeJSON(w, http.StatusOK, map[string]any{
-		"items": items, "network_control": networkControlInfo(a.networkOK),
+		"items": items, "network_control": networkControlInfo(a.helper.available()),
 	})
 }
 
@@ -722,3 +747,39 @@ func writeError(w http.ResponseWriter, err error) {
 	})
 }
 
+// readFileTail 只读文件尾部最多 max 字节，避免日志过大时全量读入内存。
+func readFileTail(path string, max int64) ([]byte, error) {
+	if path == "" {
+		return nil, os.ErrNotExist
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil {
+		return nil, err
+	}
+	if info.Size() > max {
+		if _, err := f.Seek(info.Size()-max, 0); err != nil {
+			return nil, err
+		}
+	}
+	buf := make([]byte, 0, max)
+	tmp := make([]byte, 32<<10)
+	for {
+		n, err := f.Read(tmp)
+		buf = append(buf, tmp[:n]...)
+		if err != nil {
+			break
+		}
+	}
+	// 丢弃可能被截断的首行。
+	if info.Size() > max {
+		if idx := strings.IndexByte(string(buf), '\n'); idx >= 0 {
+			buf = buf[idx+1:]
+		}
+	}
+	return buf, nil
+}

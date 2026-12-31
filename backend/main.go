@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-const version = "0.2.1"
+const version = "0.2.2"
 
 func main() {
 	socket := flag.String("socket", envOr("FNWG_SOCKET", filepath.Join(envOr("TRIM_APPDEST", "."), "app.sock")), "Unix Socket 路径")
@@ -29,7 +29,7 @@ func main() {
 	}
 	logger := NewLogger(filepath.Join(*dataDir, "logs"))
 	api := NewAPI(store, logger, *prefix, version, *staticDir, *dataDir, *helperSocket)
-	logger.Info("service started", map[string]any{"version": version, "data_dir": *dataDir, "helper_available": api.networkOK})
+	logger.Info("service started", map[string]any{"version": version, "data_dir": *dataDir, "helper_available": api.helper.available()})
 
 	server := &http.Server{
 		Handler:           api,

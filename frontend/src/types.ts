@@ -40,7 +40,6 @@ export interface RuntimeInfo {
 
 export interface StatusInfo {
   interface: string;
-  route_mode: string;
   network_control: NetworkControlInfo;
   states: {
     interface_created: StateInfo;
@@ -79,7 +78,6 @@ export interface ProfileView {
 export interface SettingsView {
   auto_connect: boolean;
   auto_reconnect: boolean;
-  route_mode: string;
   active_profile_id: string;
   log_level: string;
 }
@@ -109,6 +107,5 @@ export interface RouteItem {
   profile_id: string;
   peer: number;
   cidr: string;
-  mode: string;
   applied: boolean;
 }

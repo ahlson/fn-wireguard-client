@@ -137,7 +137,7 @@ export default function Dashboard({ system }: PageProps) {
             <div className="card">
               <div className="card-title">当前配置 / 路由模式</div>
               <div className="card-value">{status.active_profile?.name || '未选择'}</div>
-              <div className="card-note">{status.route_mode} · MTU {runtime?.mtu || '—'}</div>
+              <div className="card-note">分流路由 · MTU {runtime?.mtu || '—'}</div>
             </div>
           </div>
 

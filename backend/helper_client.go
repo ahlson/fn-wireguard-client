@@ -44,10 +44,9 @@ func (c *helperClient) available() bool {
 
 // helperApplyRequest 与 Helper 的 ApplyRequest 字段对应。
 type helperApplyRequest struct {
-	PrivateKey string             `json:"private_key"`
-	Addresses  []string           `json:"addresses"`
-	DNS        []string           `json:"dns"`
-	MTU        int                `json:"mtu"`
+	PrivateKey string              `json:"private_key"`
+	Addresses  []string            `json:"addresses"`
+	MTU        int                 `json:"mtu"`
 	Peers      []helperPeerRequest `json:"peers"`
 }
 
@@ -61,21 +60,21 @@ type helperPeerRequest struct {
 
 // helperStatus 与 Helper 的 StatusResponse 对应（只取需要的字段）。
 type helperStatus struct {
-	OK            bool `json:"ok"`
-	Interface     string `json:"interface"`
-	Exists        bool `json:"exists"`
-	Up            bool `json:"up"`
-	Addresses     []string `json:"addresses"`
-	MTU           int  `json:"mtu"`
-	PublicKey     string `json:"public_key"`
-	ListenPort    int  `json:"listen_port"`
+	OK            bool                `json:"ok"`
+	Interface     string              `json:"interface"`
+	Exists        bool                `json:"exists"`
+	Up            bool                `json:"up"`
+	Addresses     []string            `json:"addresses"`
+	MTU           int                 `json:"mtu"`
+	PublicKey     string              `json:"public_key"`
+	ListenPort    int                 `json:"listen_port"`
 	Peers         []helperPeerRuntime `json:"peers"`
-	AnyHandshake  bool `json:"any_handshake"`
-	TotalTransmit int64 `json:"total_transmit_bytes"`
-	TotalReceive  int64 `json:"total_receive_bytes"`
-	RoutesApplied bool `json:"routes_applied"`
-	ManagedRoutes []string `json:"managed_routes"`
-	KernelModule  bool `json:"kernel_module"`
+	AnyHandshake  bool                `json:"any_handshake"`
+	TotalTransmit int64               `json:"total_transmit_bytes"`
+	TotalReceive  int64               `json:"total_receive_bytes"`
+	RoutesApplied bool                `json:"routes_applied"`
+	ManagedRoutes []string            `json:"managed_routes"`
+	KernelModule  bool                `json:"kernel_module"`
 }
 
 type helperPeerRuntime struct {
@@ -134,7 +133,6 @@ func (c *helperClient) apply(profile *Profile) error {
 	req := helperApplyRequest{
 		PrivateKey: profile.PrivateKey,
 		Addresses:  profile.Addresses,
-		DNS:        profile.DNS,
 		MTU:        profile.MTU,
 		Peers:      make([]helperPeerRequest, 0, len(profile.Peers)),
 	}

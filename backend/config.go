@@ -40,19 +40,19 @@ type Peer struct {
 
 // Profile 是一份独立的 WireGuard 客户端配置。
 type Profile struct {
-	ID                   string   `json:"id"`
-	Name                 string   `json:"name"`
-	Interface            string   `json:"interface"`
-	PrivateKey           string   `json:"private_key,omitempty"`
-	PrivateKeySet        bool     `json:"private_key_set"`
-	PrivateKeyFingerprint string  `json:"private_key_fingerprint,omitempty"`
-	Addresses            []string `json:"addresses"`
-	DNS                  []string `json:"dns"`
-	MTU                  int      `json:"mtu"`
-	PersistentKeepalive  int      `json:"persistent_keepalive"`
-	Peers                []Peer   `json:"peers"`
-	CreatedAt            string   `json:"created_at"`
-	UpdatedAt            string   `json:"updated_at"`
+	ID                    string   `json:"id"`
+	Name                  string   `json:"name"`
+	Interface             string   `json:"interface"`
+	PrivateKey            string   `json:"private_key,omitempty"`
+	PrivateKeySet         bool     `json:"private_key_set"`
+	PrivateKeyFingerprint string   `json:"private_key_fingerprint,omitempty"`
+	Addresses             []string `json:"addresses"`
+	DNS                   []string `json:"dns"`
+	MTU                   int      `json:"mtu"`
+	PersistentKeepalive   int      `json:"persistent_keepalive"`
+	Peers                 []Peer   `json:"peers"`
+	CreatedAt             string   `json:"created_at"`
+	UpdatedAt             string   `json:"updated_at"`
 }
 
 // ParseWireGuardConf 解析 wg-quick 风格 .conf，只接受结构化字段。
@@ -236,7 +236,7 @@ func (p *Profile) Validate() error {
 		if len(peer.AllowedIPs) == 0 {
 			return fmt.Errorf("Peer %d：至少需要一个 AllowedIPs", i+1)
 		}
-		if err := validateCIDRList(peer.AllowedIPs, "AllowedIPs"); err != nil {
+		if err := validateNetworkCIDRList(peer.AllowedIPs, "AllowedIPs"); err != nil {
 			return fmt.Errorf("Peer %d：%w", i+1, err)
 		}
 		if err := validateKeepalive(peer.PersistentKeepalive); err != nil {
@@ -354,4 +354,19 @@ func splitList(value string) []string {
 func fingerprint(value string) string {
 	sum := sha256.Sum256([]byte(value))
 	return hex.EncodeToString(sum[:8])
+}
+
+// validateNetworkCIDRList 要求 AllowedIPs 是网络地址，拒绝带主机位的写法
+// （如 10.0.0.0/0、192.168.1.5/24），与 Helper 侧校验一致。
+func validateNetworkCIDRList(values []string, field string) error {
+	for _, v := range values {
+		ip, ipnet, err := net.ParseCIDR(v)
+		if err != nil {
+			return fmt.Errorf("%s %q 不是合法 CIDR", field, v)
+		}
+		if !ip.Equal(ipnet.IP) {
+			return fmt.Errorf("%s %q 必须是网络地址（如 %s）", field, v, ipnet.String())
+		}
+	}
+	return nil
 }
