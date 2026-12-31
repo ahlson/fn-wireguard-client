@@ -43,8 +43,12 @@ func autoReconnectLoop(ctx context.Context, api *API, store *Store, logger *Logg
 				logger.Warn("掉线检测：读取状态失败", map[string]any{"error": err.Error()})
 				continue
 			}
-			if status.Exists && status.Up && status.AnyHandshake {
+			if status.Exists && status.Up && handshakeFresh(status, time.Now()) {
 				continue
+			}
+			// 握手过期（>3 分钟）或接口异常：先断开再重连，强制重新握手。
+			if status.Exists {
+				_ = api.helper.disconnect()
 			}
 			connectActive(store, api, logger, "掉线自动恢复")
 		}
@@ -66,4 +70,22 @@ func connectActive(store *Store, api *API, logger *Logger, reason string) {
 		return
 	}
 	logger.Info(reason+"：已连接", map[string]any{"profile_id": profile.ID})
+}
+
+// handshakeStaleAfter 最新握手超过此时长即判定掉线，触发断开重连。
+const handshakeStaleAfter = 3 * time.Minute
+
+// handshakeFresh 判断任一 Peer 的最新握手是否在 handshakeStaleAfter 内。
+// 只看 AnyHandshake 不够：握手过一次后该标志永远为 true，隧道死了也测不出来。
+func handshakeFresh(status *helperStatus, now time.Time) bool {
+	for _, peer := range status.Peers {
+		if !peer.HasHandshake || peer.LastHandshake == "" {
+			continue
+		}
+		t, err := time.Parse(time.RFC3339, peer.LastHandshake)
+		if err == nil && now.Sub(t) <= handshakeStaleAfter {
+			return true
+		}
+	}
+	return false
 }
